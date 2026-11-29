@@ -10,6 +10,8 @@
 - `lib/patch/` — Markdown rewrite + unified diff
 - `components/graveyard/` — list + canvas views, detail drawer, resurrect flow
 - `packages/lychgate-mcp/` or sibling package — MCP server
+- `extension/` — the Graveyard Lens (Chrome MV3, plain JavaScript, zip built by `pnpm extension:build`, not published)
+- `lib/check/` — the engine behind `/api/check` (CORS for the Lens only)
 - `/.kiro/` — specs, steering, hooks, agents, settings/mcp.json (never gitignore)
 
 ## Crew bonus (separate repo)
