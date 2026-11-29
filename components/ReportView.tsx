@@ -5,7 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import type { LinkClass } from "@/lib/classify/classify";
 import type { StoredReport } from "@/lib/report/report";
 import type { LinkResult } from "@/lib/scan/types";
+import { fogFor } from "./graveyard/GateScene";
 import { GraveCard } from "./graveyard/GraveCard";
+import { sortGraves } from "./graveyard/GraveList";
 import { HealthGauge } from "./graveyard/HealthGauge";
 import { SpiritIcon } from "./graveyard/icons";
 import { Plot } from "./graveyard/Plot";
@@ -14,6 +16,23 @@ import { useLookups } from "./graveyard/useLookups";
 import { ORDER, RESURRECTABLE, SPIRITS } from "./graveyard/spirits";
 
 const openable = (r?: LinkResult) => !!r && (!!r.snapshot || RESURRECTABLE.has(r.cls));
+const IDLE = { state: "idle" } as const;
+
+function Brand() {
+  return (
+    <Link className="brand" href="/" aria-label="Lychgate home">
+      <span className="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26">
+          <path d="M2 12 Q10 11 16 4 Q22 11 30 12 L28 14 Q22 13 16 7 Q10 13 4 14Z" fill="currentColor" />
+          <rect x="7" y="13" width="3" height="16" fill="currentColor" />
+          <rect x="22" y="13" width="3" height="16" fill="currentColor" />
+          <rect x="14.5" y="16" width="3" height="5" rx="1" fill="var(--lantern)" />
+        </svg>
+      </span>
+      Lychgate
+    </Link>
+  );
+}
 
 /** Read-only graveyard for a shared report: same spirits, same séance, no patching. */
 export default function ReportView({ report }: { report: StoredReport }) {
@@ -25,17 +44,14 @@ export default function ReportView({ report }: { report: StoredReport }) {
   const { lookups, lookup } = useLookups();
 
   useEffect(() => {
-    const saved = localStorage.getItem("lychgate:daylight");
-    document.documentElement.dataset.theme = saved === "1" ? "daylight" : "night";
-    document.documentElement.style.setProperty("--fog", Math.max(0.12, (100 - report.health) / 100).toFixed(2));
+    document.documentElement.dataset.theme = localStorage.getItem("lychgate:daylight") === "1" ? "daylight" : "night";
+    document.documentElement.style.setProperty("--fog", fogFor(report.health, true));
   }, [report.health]);
 
-  const sorted = useMemo(
-    () => results.filter((r) => filter === "all" || r.cls === filter).sort((a, b) => ORDER.indexOf(a.cls) - ORDER.indexOf(b.cls) || b.confidence - a.confidence),
-    [results, filter],
-  );
+  const graves = useMemo(() => sortGraves(results, filter), [results, filter]);
   const s = report.summary;
   const dead = s.tombstone + s.ghost + s.zombie;
+  const current = seance ? (results.find((x) => x.url === seance) ?? null) : null;
 
   async function copyBadge() {
     const o = window.location.origin;
@@ -47,17 +63,7 @@ export default function ReportView({ report }: { report: StoredReport }) {
   return (
     <>
       <nav className="topbar" aria-label="Lychgate">
-        <Link className="brand" href="/" aria-label="Lychgate home">
-          <span className="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32" width="26" height="26">
-              <path d="M2 12 Q10 11 16 4 Q22 11 30 12 L28 14 Q22 13 16 7 Q10 13 4 14Z" fill="currentColor" />
-              <rect x="7" y="13" width="3" height="16" fill="currentColor" />
-              <rect x="22" y="13" width="3" height="16" fill="currentColor" />
-              <rect x="14.5" y="16" width="3" height="5" rx="1" fill="var(--lantern)" />
-            </svg>
-          </span>
-          Lychgate
-        </Link>
+        <Brand />
         <Link className="btn btn-primary" href="/">
           <span className="btn-lantern" aria-hidden="true" />
           Scan your own
@@ -94,7 +100,7 @@ export default function ReportView({ report }: { report: StoredReport }) {
             ))}
           </div>
           <ol className="graves" aria-label="Checked links, worst first">
-            {sorted.map((r) => (
+            {graves.map((r) => (
               <GraveCard
                 key={r.url}
                 r={r}
@@ -108,7 +114,7 @@ export default function ReportView({ report }: { report: StoredReport }) {
             ))}
           </ol>
         </section>
-        <Seance r={seance ? (results.find((x) => x.url === seance) ?? null) : null} docs={[]} canPatch={false} choice="keep" lookup={(seance && lookups[seance]) || { state: "idle" }} onLookup={lookup} onChoice={() => {}} onClose={() => setSeance(null)} />
+        <Seance r={current} docs={[]} canPatch={false} choice="keep" lookup={(seance && lookups[seance]) || IDLE} onLookup={lookup} onChoice={() => {}} onClose={() => setSeance(null)} />
       </main>
     </>
   );
