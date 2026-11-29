@@ -1,0 +1,39 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls app app/favicon.ico* scripts; cat scripts/make-favicon.mjs scripts/make-favicon.d.mts; grep -n -i "favicon" -r tests lib app components REA...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1,20p tests/site-meta.test.ts; sed -n 95,125p tests/site-meta.test.ts; grep -n "favicon" KIRO_USAGE.md | head; ls app/api | head; cat a...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='tests/site-meta.test.ts' s=open(p).read() a=s.index('describe("favicon (R2.4)"') b=s.index('describe("preview image (R2.3...
+[tool] status: Completed
+Fails as expected. Now implement.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='scripts/make-favicon.mjs' s=open(p).read() s=s.replace('''// Writes app/favicon.ico: one 32x32 PNG image inside an ICO co...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/ship-polish-docs.test.ts 2>&1 | grep -E "FAIL|Error|expected|✗|×" | head -20
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls docs/kiro-runs | wc -l; ls docs/kiro-runs | grep ship-polish-10; grep -n "Transcripts\|47 files" README.md KIRO_USAGE.md; grep -n "ship-pol...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/| 47 files in `docs\/kiro-runs\/`/| 48 files in `docs\/kiro-runs\/`/' README.md KIRO_USAGE.md sed -i 's/^- \[ \] 10\. /- [x] 10. /' ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -c "ship-polish\` task 10" KIRO_USAGE.md; grep -c "ship-polish-10.log" KIRO_USAGE.md; git status --short | head
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm build 2>&1 | grep -iE "favicon|error|failed|Compiled" | head
+[tool] status: Completed
+[tool] status: Failed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat next.config.ts; ls .next | head -3; git status --short .next | head -2
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && mkdir app/favicon-ico && cp app/favicon.ico/route.ts app/favicon-ico/route.ts && rm app/favicon.ico/route.ts && rmdir app/favicon.ico && pytho...
+[tool] status: Completed
+Task 10 is done: `pnpm test` (735 tests), `pnpm typecheck`, `pnpm secret-scan` and `pnpm build` all pass. I did not commit or touch `.kiro/agents`.
+
+**Deviation from the task text:** the task asked for `app/favicon.ico/route.ts`, and that path doesn't build. Next reserves any `app/favicon.ico` path for static metadata, so `pnpm build` failed with `Can't resolve '.../app/favicon.ico?__next_metadata__'`.
+
+I put the handler at `app/favicon-ico/route.ts` instead. I also added a `beforeFiles` rewrite in `next.config.ts` from `/favicon.ico` to `/favicon-ico`. The CSP and headers are unchanged. The `next.config.ts` edit is outside what the task listed, so please review it.
+
+- **Test first:** I rewrote the favicon tests in `tests/site-meta.test.ts` and saw 3 fail before any code. They check that no binary `app/favicon.ico` exists and that the rewrite is in place. They also check that the route returns the 32×32 PNG-in-ICO with `image/x-icon` and a one-year `cache-control`, and that the base64 constant equals what `scripts/make-favicon.mjs` generates.
+- **Generator:** `scripts/make-favicon.mjs` now writes `lib/favicon-data.ts`, which holds the base64 constant.
+- **Binary removed:** `app/favicon.ico` is deleted, and the layout metadata still points at `/favicon.ico`.
+- **Docs:**
+  - Ticked task 10 in `tasks.md`.
+  - Added the dated line to `KIRO_USAGE.md`, including the rewrite reason, and listed the task 10 transcript.
+  - Changed the transcript count from 47 to 48 in both scorecards, because the docs test computes it from disk.

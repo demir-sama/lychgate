@@ -1,0 +1,37 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat lib/util/ratelimit.ts lib/report/store.ts && grep -rn "RateLimiter\|limiter" app lib components --include=*.ts --include=*.tsx | grep -v "...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat app/api/scan/route.ts; sed -n 1,30p app/api/replacement/route.ts; sed -n 1,30p app/api/report/route.ts; sed -n 50,66p app/api/fix/route.ts...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && mkdir -p tests && cat > tests/ratelimit-store.test.ts <<'EOF' import { readFileSync } from "node:fs"; import fc from "fast-check"; import { af...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > lib/util/ratelimit.sql <<'EOF' -- Shared rate-limit counters (one row per hashed key per window). Run once by the owner. CREATE TABLE IF...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1,45p tests/route.test.ts; sed -n 1,30p tests/fix-route.test.ts; sed -n 60,80p tests/fix-route.test.ts; sed -n 1,40p tests/replacement-...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' import re def sub(path, f): s=open(path).read(); s=f(s); open(path,'w').write(s) MOCK='''const neonState = vi.hoisted(() => ...
+[tool] status: Completed
+Failing as expected. Now the routes.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' import re for p,lim,b in [("scan",6,"scan"),("replacement",30,"replacement"),("fix",5,"fix"),("report",10,"report")]: f=f"ap...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/function make(over: Partial<Parameters<typeof createLimiter>\[0\]> & { sql: Sql })/function make(over: Partial<Omit<LimiterOptions, ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/secretFrom(process.env))/secretFrom({ RATE_LIMIT_SECRET: process.env.RATE_LIMIT_SECRET, DATABASE_URL: process.env.DATABASE_URL }))/'...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p=".kiro/specs/ship-polish/tasks.md"; s=open(p).read() s=s.replace("- [ ] 3. Persistent","- [x] 3. Persistent",1); open(p,"w...
+[tool] status: Completed
+Task 3 is done: `pnpm test` passes (48 files, 659 tests), `pnpm typecheck` is clean, and `pnpm secret-scan` is clean.
+
+- **Neon power:** I did not consult it. There is no `.kiro/powers` directory and no Neon tool I can reach, so the connection pattern follows `lib/report/store.ts`. The task 9 scorecard should therefore say "not used" for Powers.
+- **Table not created:** I ran no SQL. Until you run `lib/util/ratelimit.sql` on Neon, every limiter query fails and the limiter falls back to per-instance memory. The limits stay unenforced in production until then.
+- **Limiter:** `lib/util/ratelimit-store.ts` does one upsert per request.
+  - It keys each counter by `HMAC-SHA256(secret, bucket:ip)`, so no IP is stored. The secret is `RATE_LIMIT_SECRET` (16+ characters) or is derived from `DATABASE_URL`.
+  - It deletes old rows on about 1 request in 20, and a failed delete is ignored.
+  - It fails open to the in-memory limiter on no `DATABASE_URL`, an error or a 2 s timeout.
+- **Routes:** `/api/scan`, `/api/fix`, `/api/replacement` and `/api/report` use `createLimiter` and `await` the check. The numbers are unchanged: 6, 5, 30 and 10 per 10 minutes.
+- **Tests:** `tests/ratelimit-store.test.ts` is new and was seen failing before the code existed. It covers fast-check properties and the fail-open cases. Each of the four route test files gained one case where the store refuses and the route returns 429 with `retry-after`. This uses a mocked `@neondatabase/serverless`, and no existing test changed.
+- **Docs:** I added `lib/util/ratelimit.sql` and put the SQL in the README, with the owner step and the fixed-window boundary note. Task 3 is ticked in `tasks.md`, and `KIRO_USAGE.md` has the dated line in the Milestone 5 section.
+- **Action bundle:** it did not need a rebuild.
+
+The transcript files for this run are untracked in `docs/kiro-runs/`. I did not commit.

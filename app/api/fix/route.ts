@@ -2,7 +2,7 @@ import { FixInputSchema } from "@/lib/fix/plan";
 import { FixError, openFixPullRequest } from "@/lib/fix/github";
 import { safeMessage } from "@/lib/fix/redact";
 import { isSameOrigin } from "@/lib/util/sameorigin";
-import { RateLimiter } from "@/lib/util/ratelimit";
+import { createLimiter } from "@/lib/util/ratelimit-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ const MAX_BODY_BYTES = 64 * 1024;
 const BUDGET_MS = 25_000;
 // Its own bucket: opening a pull request is a rare, deliberate act (fix-it R3.2).
 // The key is the IP only; the token is never part of it (R3.9).
-const limiter = new RateLimiter(5, 10 * 60_000);
+const limiter = createLimiter({ bucket: "fix", limit: 5, windowMs: 10 * 60_000 });
 const headers = { "cache-control": "no-store", "x-content-type-options": "nosniff" };
 const KNOWN = new Set([401, 403, 404, 422, 429, 502, 504]);
 
@@ -54,7 +54,7 @@ async function readCapped(req: Request): Promise<string | null> {
 /** Open a "Fix it" pull request with the caller's own GitHub token, for this one request only. */
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return fail(403, "Same-origin requests only.");
-  const rl = limiter.check(clientIp(req));
+  const rl = await limiter.check(clientIp(req));
   if (!rl.ok) return fail(429, `Too many pull requests. Try again in ${rl.retryAfterS}s.`, { "retry-after": String(rl.retryAfterS) });
 
   let text: string | null;

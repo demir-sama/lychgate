@@ -27,3 +27,4 @@ jobs:
           paths: |
             **/*.md
             !docs/kiro-runs/**
+            !docs/TESTING.md

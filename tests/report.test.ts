@@ -1,5 +1,9 @@
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { POST } from "@/app/api/report/route";
+
+const neonState = vi.hoisted(() => ({ hits: 1 }));
+vi.mock("@neondatabase/serverless", () => ({ neon: () => async () => [{ hits: neonState.hits }] }));
 import { ReportInputSchema, badgeSvg, escapeXml, isReportId, newReportId, summarize, toShared } from "@/lib/report/report";
 import type { LinkResult } from "@/lib/scan/types";
 
@@ -107,5 +111,19 @@ describe("shared reports carry the epitaph (epitaph R7.5, R8.1)", () => {
     const ok = toShared(result({ cls: "ghost", epitaph: sentence }));
     const parsed = ReportInputSchema.parse({ source: "x", results: [ok, { ...toShared(result({ cls: "living" })) }], health: 100 } as unknown);
     expect(summarize(parsed.results).health).toBe(50);
+  });
+});
+
+describe("POST /api/report: shared limiter verdict (R3.9, R3.10)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    neonState.hits = 1;
+  });
+  it("answers 429 with retry-after when the store says refused", async () => {
+    vi.stubEnv("DATABASE_URL", "postgres://user:pw@db.example/neon");
+    neonState.hits = 100000;
+    const res = await POST(new Request("http://localhost/api/report", { method: "POST", headers: { "x-forwarded-for": "198.51.100.204" }, body: "{}" }));
+    expect(res.status).toBe(429);
+    expect(Number(res.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
   });
 });

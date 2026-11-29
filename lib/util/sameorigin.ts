@@ -15,3 +15,22 @@ export function isSameOrigin(req: Request): boolean {
   }
   return req.headers.get("sec-fetch-site") === "same-origin";
 }
+
+/**
+ * True when a browser says this request came from another origin. A present `Origin` must match
+ * the request URL's origin (`"null"`, garbage and the empty string count as foreign), and a present
+ * `Sec-Fetch-Site` must be `same-origin` or `none` (an address typed by a person). A request with
+ * neither header is a script or curl and is not refused here; the shared limiter holds those.
+ */
+export function isBrowserCrossOrigin(req: Request): boolean {
+  const origin = req.headers.get("origin");
+  if (origin !== null) {
+    try {
+      if (new URL(origin).origin !== new URL(req.url).origin) return true;
+    } catch {
+      return true;
+    }
+  }
+  const site = req.headers.get("sec-fetch-site");
+  return site !== null && site !== "same-origin" && site !== "none";
+}

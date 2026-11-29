@@ -54,6 +54,15 @@
       "matcher": "\\.md$",
       "action": { "type": "command", "command": "node scripts/hooks/dogfood-links.mjs" },
       "timeout": 100
+    },
+    {
+      "name": "mobile-layout-suite",
+      "description": "When the global CSS or a component changes, re-run the small-screen layout rules (responsive.md).",
+      "enabled": true,
+      "trigger": "PostFileSave",
+      "matcher": "^(app/globals\\.css|components/.*)$",
+      "action": { "type": "command", "command": "pnpm vitest run tests/mobile-layout.test.ts" },
+      "timeout": 60
     }
   ]
 }

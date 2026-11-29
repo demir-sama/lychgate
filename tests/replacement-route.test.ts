@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const suggest = vi.fn();
+const neonState = vi.hoisted(() => ({ hits: 1 }));
+vi.mock("@neondatabase/serverless", () => ({ neon: () => async () => [{ hits: neonState.hits }] }));
+
 // vitest 5 reports an error thrown inside a vi.fn as a test failure even when the caller handles it,
 // so the failure case throws from a plain function instead.
 let failWith: Error | null = null;
@@ -99,5 +102,19 @@ describe("POST /api/replacement (R4.12)", () => {
     const res = await POST(req({ url: "https://a.example/old" }, { ip: "198.51.100.16" }));
     expect(res.status).toBe(500);
     expect((await res.json()).error).toMatch(/replacement/i);
+  });
+});
+
+describe("POST /api/replacement: shared limiter verdict (R3.9, R3.10)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    neonState.hits = 1;
+  });
+  it("answers 429 with retry-after when the store says refused", async () => {
+    vi.stubEnv("DATABASE_URL", "postgres://user:pw@db.example/neon");
+    neonState.hits = 100000;
+    const res = await POST(req({ url: "https://a.example/old" }, { ip: "198.51.100.203" }));
+    expect(res.status).toBe(429);
+    expect(Number(res.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
   });
 });

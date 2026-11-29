@@ -97,3 +97,15 @@ describe("Kiro custom agent and .kiro hygiene", () => {
     }
   });
 });
+
+describe("mobile-layout-suite hook", () => {
+  it("fires on the global CSS and on components", () => {
+    const h = hooks.hooks.find((x) => x.name === "mobile-layout-suite")!;
+    expect(h.trigger).toBe("PostFileSave");
+    const re = new RegExp(h.matcher!);
+    expect(re.test("app/globals.css")).toBe(true);
+    expect(re.test("components/Scanner.tsx")).toBe(true);
+    expect(re.test("components/graveyard/Seance.tsx")).toBe(true);
+    expect(re.test("lib/scan/engine.ts")).toBe(false);
+  });
+});

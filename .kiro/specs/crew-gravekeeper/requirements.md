@@ -12,4 +12,4 @@ Scope: a separate public repo (`demir-sama/gravekeeper`) holding a Kiro Crew app
 - R2.1 The app shall only scan public repos named in its config, at most 10 per walk, respecting Lychgate's rate limit.
 - R2.2 The app shall never open pull requests or write to the watched repos; it only reports.
 
-Status: requirements only. Build after the main entry is complete; confirm the current Kiro Crew `app.json` format on kiro.dev first.
+Status: the app was built and verified in Kiro CLI on 25 Nov 2026 (repository `demir-sama/gravekeeper`, tested in a real Kiro Crew 0.13.1 gateway). Design and tasks are in `design.md` and `tasks.md`; the requirements above are unchanged.

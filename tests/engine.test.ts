@@ -144,7 +144,7 @@ describe("sources", () => {
     expect(c.source).toBe("site.example");
   });
   it("collectSite refuses internal targets and explains empty pages", async () => {
-    await expect(collectSite("http://127.0.0.1/", {}, { transport: mockTransport({}), resolver: mockResolver() })).rejects.toThrow(/No links|blocked/);
+    await expect(collectSite("http://127.0.0.1/", {}, { transport: mockTransport({}), resolver: mockResolver() })).rejects.toThrow(/No links|blocked|private or internal/);
     const empty = mockTransport({ "https://empty.example/": html("<p>no links</p>") });
     await expect(collectSite("https://empty.example/", {}, { transport: empty, resolver: mockResolver() })).rejects.toThrow(/No links/);
   });

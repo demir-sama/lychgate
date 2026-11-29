@@ -1,0 +1,52 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git status --short | head; ls .kiro/specs .kiro/steering .kiro/agents; ls docs/kiro-runs | wc -l; ls docs/kiro-runs | grep ship-polish; grep -...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls docs/kiro-runs; grep -il neon docs/kiro-runs/*ship-polish-3*.log; grep -i -n "neon" docs/kiro-runs/*ship-polish-3*.log | head -5; head -5 K...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 82,100p KIRO_USAGE.md | cut -c1-260; ls docs/kiro-runs | grep -v '^rec$' | wc -l; ls tests/*.test.ts | wc -l; grep -l 'from "fast-check...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -rn "Status\b\|milestone 3\|youtube\|Demo video" tests/*.ts | grep -v "res.status\|\.status\b" | head -20; sed -n 25,30p README.md | cut ...
+[tool] status: Completed
+[tool] Creating ship-polish-docs.test.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/ship-polish-docs.test.ts 2>&1 | tail -30
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' card = """## Kiro scorecard | Kiro feature | Used | Where | Honest limits | | --- | --- | --- | --- | | IDE | No | Not opene...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -c "Same-origin rule on" README.md; grep -n "^## " README.md KIRO_USAGE.md | head -30; grep -n "Kiro scorecard" README.md KIRO_USAGE.md
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' u = open("KIRO_USAGE.md").read() new = """- 29 Nov 2026: `ship-polish` task 9 (R9.1 to R9.7): wrote `tests/ship-polish-docs....
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p="tests/ship-polish-docs.test.ts" s=open(p).read() s=s.replace(''' const text = [...card.values()].map((r) => r[3]).join(" ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p="tests/ship-polish-docs.test.ts" s=open(p).read() s=s.replace('/from "fast-check"/.test','/from ["\']fast-check["\']/.test...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "FAIL|Error" -A8 | head -30
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && for i in 1 2 3; do pnpm test 2>&1 | grep -E "FAIL|Tests " ; done
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (env -u DATABASE_URL pnpm build 2>&1 | tail -5); pnpm action:build 2>&1 | tail -2; pnpm mcp:build 2>&1 | tail -2; git status --short | head -2...
+[tool] status: Completed
+Task 9 is done and ticked. `pnpm test` (733 of 733), `pnpm typecheck` and `pnpm secret-scan` (clean, 273 files) pass. I did not commit.
+
+- **Test first:** `tests/ship-polish-docs.test.ts` failed 21 of 23 checks before the doc edits. It checks:
+  - every task in `tasks.md` is ticked;
+  - the scorecard rows and the counts against disk;
+  - the video line;
+  - the milestone 5 transcripts exist and are all named;
+  - the milestone 1 and 2 statements, against quoted excerpts.
+- **Docs:** `README.md` and `KIRO_USAGE.md` now have the "Kiro scorecard" section.
+  - In the README, the status heading is now "What works today". It also lists the same-origin rule, the shared limiter, `docs/TESTING.md` and CI.
+  - The demo video line points at the v3.2 Drive link.
+  - Milestone 5 in `KIRO_USAGE.md` has the task 9 line and the three closing parts: "Reviewed and changed outside Kiro: none recorded yet", "Still not built in Kiro" and the transcript list.
+- **Existing tests edited:** `tests/epitaph-docs.test.ts` and `tests/fix-it-docs.test.ts` now accept "What works today" as well as "Status". This is the smallest change that keeps them passing. I added a line about it to the task 9 entry.
+- **Scorecard facts:**
+  - Counts match disk: 8 specs here plus 1 in the Gravekeeper repo, 7 steering files, 7 hooks plus 2 on the agent, 26 test files using fast-check, 47 transcripts.
+  - Powers is "No" because the task 3 transcript says the Neon power was not consulted.
+  - Credits stay at the last recorded figure, 95.40 of 4,000 (26 Nov 2026).
+- **Gate:**
+  - `env -u DATABASE_URL pnpm build` succeeded.
+  - `pnpm action:build` and `pnpm mcp:build` ran, and `git status` shows no changes to the bundles.
+  - `scripts/qa/mobile-390.mjs` is an owner run and I did not run it.
+- **Flaky run:** one full `pnpm test` run showed 1 failure out of 733. I didn't capture which test, and four later runs were all green.

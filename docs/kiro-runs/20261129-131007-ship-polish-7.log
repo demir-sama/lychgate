@@ -1,0 +1,35 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls docs/kiro-briefs .kiro/specs/crew-gravekeeper; cat docs/kiro-briefs/gravekeeper-app.json docs/kiro-briefs/gravekeeper-files.txt; cat docs/k...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls tests | head -80; sed -n 1,25p tests/ci-workflow.test.ts; tail -5 .kiro/specs/fix-it/tasks.md | cut -c1-200; grep -n "ship-polish" scripts/...
+[tool] status: Completed
+[tool] Creating crew-spec.test.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/crew-spec.test.ts 2>&1 | tail -25
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating design.md
+[tool] Creating tasks.md
+[tool] Editing requirements.md
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='.kiro/specs/ship-polish/tasks.md' s=open(p).read() s=s.replace("- [ ] 7. Gravekeeper design","- [x] 7. Gravekeeper design",...
+[tool] status: Completed
+Task 7 is done. `pnpm test` (54 files, 702 tests), `pnpm typecheck` and `pnpm secret-scan` all pass. I didn't commit or touch `.kiro/agents`.
+
+**What I did**
+- **Test first:** I wrote `tests/crew-spec.test.ts` and saw it fail 5 of 5 before writing any docs. It checks that the three spec files exist, the old status line is gone, the design covers the parts R7.2 names, the `tasks.md` header states R7.4, and every task line is ticked or carries "Owner note:".
+- **Docs written:** `.kiro/specs/crew-gravekeeper/design.md` and `tasks.md`. In `requirements.md` I replaced only the status line, so the requirements are unchanged.
+- **Ticks:** In the gravekeeper `tasks.md`, tasks 1 to 3 are ticked: manifest, walker and backend, each matched to its `test/*.test.mjs` file. Tasks 4 to 8 stay open with an "Owner note:": `walk_cron.py`, the agent file, `SKILL.md`, the dashboard, and `watchlist.json` with `data/walks.json`. The brief files don't show a test for any of them.
+- **Bookkeeping:** I ticked task 7 in the ship-polish `tasks.md` and added the dated line to the Milestone 5 section of `KIRO_USAGE.md`. The line records "Built in Kiro CLI by the gravedigger agent via `scripts/kiro/run-task.sh ship-polish 7`" as you asked.
+
+**Facts the design needs that none of the three brief files hold.** I left these out, and `design.md` lists them in its last section:
+- What `SKILL.md` contains.
+- What `walk_cron.py` does beyond starting the walker.
+- What each `test/` file asserts. Coverage is therefore claimed only at the level of walker, backend and manifest.
+- Whether the manifest test checks the agent file.
+- How the sparkline is computed.
+- Whether `watchlist.json` or `data/walks.json` has a schema check.
+
+No code was written, and the gravekeeper repository was not touched.

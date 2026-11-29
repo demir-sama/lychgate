@@ -16,6 +16,11 @@ const securityHeaders = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // Next reserves any app/favicon.ico path for a static metadata file, so the route handler
+  // lives at /favicon-ico and /favicon.ico is rewritten to it.
+  async rewrites() {
+    return { beforeFiles: [{ source: "/favicon.ico", destination: "/favicon-ico" }], afterFiles: [], fallback: [] };
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },
