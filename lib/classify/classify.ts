@@ -41,6 +41,8 @@ export type Evidence = {
   rdap?: { status: "found" | "not_found" | "unknown"; registered?: string };
   citeDate?: string;
   drift?: { similarity: number; snapshotTimestamp: string };
+  /** the one sentence on a short 2xx page announcing that the thing cited has ended (see signals.detectEpitaph) */
+  epitaph?: string;
 };
 
 export type Verdict = { cls: LinkClass; confidence: number; reasons: string[] };
@@ -145,12 +147,16 @@ export function classify(ev: Evidence): Verdict {
   const sp = ev.softProbe;
   const probeLooksSame = !!sp && sp.status >= 200 && sp.status < 300 && sp.similarity >= THRESHOLDS.softProbe && sp.lengthRatio >= THRESHOLDS.softProbeLength;
   const thinPage = (sp?.liveTextLength ?? Number.POSITIVE_INFINITY) < THRESHOLDS.softProbeMinText;
-  if (probeLooksSame && thinPage && !ev.notFoundText && !ev.redirectedToRoot) {
+  if (probeLooksSame && thinPage && !ev.notFoundText && !ev.redirectedToRoot && !ev.epitaph) {
     return {
       cls: "restless",
       confidence: 0.35,
       reasons: ["Every URL on this site returns the same nearly-empty page (likely a JavaScript app shell), so we can't tell from the server whether this page still exists."],
     };
+  }
+  if (ev.epitaph) {
+    const q = ev.epitaph.length > 160 ? `${ev.epitaph.slice(0, 160)}…` : ev.epitaph;
+    ghostSignals.push([0.85, `Returns 200, but the page is an epitaph: "${q}"`]);
   }
   if (ev.softProbe && probeLooksSame && !thinPage) {
     ghostSignals.push([0.8, `Looks the same as a made-up URL on the same site (${Math.round(ev.softProbe.similarity * 100)}% similar${ev.softProbe.titleMatch ? ", same title" : ""}), so the server answers 200 for pages that don't exist.`]);

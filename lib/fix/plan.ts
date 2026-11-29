@@ -13,11 +13,29 @@ export const MAX_PATH = 300;
 export const MAX_BODY_CHARS = 60_000;
 const FOOTER = "_Opened with [Lychgate](https://github.com/demir-sama/lychgate)_";
 
-export type Why = "Wayback snapshot" | "living replacement";
+export const BASES = ["snapshot-before-cite", "snapshot-after-cite", "replacement-github-rename", "replacement-redirect", "replacement-sitemap"] as const;
+export type Basis = (typeof BASES)[number];
+export type Why =
+  | "Wayback snapshot"
+  | "living replacement"
+  | "living replacement: GitHub rename"
+  | "living replacement: same-site redirect"
+  | "living replacement: same-site sitemap"
+  | "Wayback snapshot from before it was cited"
+  | "Wayback snapshot from after it was cited";
+
+/** Server-side text for each basis (epitaph R5.7). The client never supplies this text. */
+const WHY_BY_BASIS: Record<Basis, Why> = {
+  "snapshot-before-cite": "Wayback snapshot from before it was cited",
+  "snapshot-after-cite": "Wayback snapshot from after it was cited",
+  "replacement-github-rename": "living replacement: GitHub rename",
+  "replacement-redirect": "living replacement: same-site redirect",
+  "replacement-sitemap": "living replacement: same-site sitemap",
+};
 export type FixFile = { path: string; content: string };
-export type FixReplacement = { from: string; to: string };
+export type FixReplacement = { from: string; to: string; basis?: Basis };
 export type PlannedFile = { path: string; before: string; after: string; links: string[]; message: string };
-export type PlannedLink = { from: string; to: string; why: Why; paths: string[] };
+export type PlannedLink = { from: string; to: string; why: Why; paths: string[]; basis?: Basis };
 export type FixPlan = { files: PlannedFile[]; links: PlannedLink[]; title: string; body: string };
 
 // ---- validation (R1.4 to R1.6) ----
@@ -30,6 +48,7 @@ const url = z
 const Replacement = z.strictObject({
   from: url.refine((u) => canonicalUrl(u) === u, "must be in canonical form"),
   to: url,
+  basis: z.enum(BASES).optional(),
 });
 
 export const ReplacementsSchema = z
@@ -86,7 +105,8 @@ export type FixInput = z.infer<typeof FixInputSchema>;
 
 // ---- texts (R1.7 to R1.9) ----
 
-export function whyOf(to: string): Why {
+export function whyOf(to: string, basis?: Basis): Why {
+  if (basis && Object.hasOwn(WHY_BY_BASIS, basis)) return WHY_BY_BASIS[basis];
   return isArchiveUrl(to) ? "Wayback snapshot" : "living replacement";
 }
 
@@ -142,7 +162,11 @@ export function prBody(links: PlannedLink[]): string {
 
 export function planFix(files: FixFile[], replacements: FixReplacement[]): FixPlan {
   const map = new Map<string, string>();
-  for (const r of replacements) map.set(r.from, r.to);
+  const bases = new Map<string, Basis | undefined>();
+  for (const r of replacements) {
+    map.set(r.from, r.to);
+    bases.set(r.from, r.basis);
+  }
 
   const planned: PlannedFile[] = [];
   const pathsOf = new Map<string, string[]>();
@@ -163,7 +187,9 @@ export function planFix(files: FixFile[], replacements: FixReplacement[]): FixPl
   const links: PlannedLink[] = [];
   for (const [from, to] of map) {
     const paths = pathsOf.get(from);
-    if (paths) links.push({ from, to, why: whyOf(to), paths });
+    if (!paths) continue;
+    const basis = bases.get(from);
+    links.push({ from, to, why: whyOf(to, basis), paths, ...(basis ? { basis } : {}) });
   }
   return { files: planned, links, title: prTitle(links.length), body: prBody(links) };
 }
