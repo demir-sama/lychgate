@@ -47,6 +47,9 @@ export function MirrorPanel({ state, snapshotUrl, scanning, onPress }: Props) {
               {state.result.truncated ? " · shortened" : ""}
             </span>
           </p>
+          {state.result.served === "nearest" && typeof state.result.servedNote === "string" && state.result.servedNote !== "" && (
+            <p className="hint mirror-served">{state.result.servedNote}</p>
+          )}
           <div className="mirror-actions">
             {isMirrorPath(state.result.path) && (
               <a className="btn btn-quiet" href={state.result.path} target="_blank" rel="noopener noreferrer">
