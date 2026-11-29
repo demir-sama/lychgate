@@ -89,3 +89,12 @@ describe("lychgate-mcp package metadata for publishing (R5)", () => {
   });
 });
 
+
+describe("mcp-build writes atomically", () => {
+  it("builds to a private temp file and renames it over dist/index.js", () => {
+    const src = readFileSync(path.join(root, "scripts/mcp-build.mjs"), "utf8");
+    expect(src).toMatch(/renameSync\(tmp, out\)/);
+    expect(src).toMatch(/outfile: tmp/);
+    expect(src).toContain("process.pid");
+  });
+});
