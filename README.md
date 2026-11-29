@@ -34,9 +34,9 @@ Each grave shows cause of death, evidence, confidence and the Wayback Machine sn
 | Custom agent | Yes | `.kiro/agents/gravedigger.json` | Runs one spec task per headless session through `scripts/kiro/run-task.sh`. `git push`, `git commit`, `curl`, `vercel` and `.env` access are denied, so commits and the deploy were made outside Kiro. |
 | Hooks | Yes | 8 in `.kiro/hooks/lychgate.json`, 2 on the agent | Kiro CLI shows `postToolUse` output to the person, not to the model. |
 | MCP server | Yes | `packages/lychgate-mcp`, used as `@lychgate` and by `dogfood-doc-links` | Built in Kiro CLI (milestone 3). The hook scans Markdown the agent writes. |
-| Property-based tests | Yes | fast-check in 34 test files under `tests/` | Pure logic only. No test depends on the live network. |
+| Property-based tests | Yes | fast-check in 43 test files under `tests/` | Pure logic only. No test depends on the live network. |
 | Kiro Crew app | Yes | [demir-sama/gravekeeper](https://github.com/demir-sama/gravekeeper) | Built and verified in a real Crew gateway. Its design and tasks were written after the build (ship-polish task 7). |
-| Transcripts | Yes | 58 files in `docs/kiro-runs/` | Task commits were made by an AI assistant outside Kiro after the suite passed. |
+| Transcripts | Yes | 70 files in `docs/kiro-runs/` | Task commits were made by an AI assistant outside Kiro after the suite passed. |
 | Credits | Yes | 95.40 of 4,000 (`/usage`, 26 Nov 2026) | Last figure recorded. Later runs are not counted here; the owner updates it at submission. |
 
 Not built in Kiro: milestones 1, 1b and 2 (the original scanner, the haunted UI, sharing, sound), the demo video and the deploy. See [KIRO_USAGE.md](KIRO_USAGE.md).
@@ -65,6 +65,7 @@ Not built in Kiro: milestones 1, 1b and 2 (the original scanner, the haunted UI,
 - **Clear Website tab errors**, a metadata and preview image for links shared on social sites, and a phone-width fix for the séance dialog
 - **Judge notes:** a two-minute path through the product in [docs/TESTING.md](docs/TESTING.md)
 - **CI:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs typecheck, tests, the secret scan and a build on every pull request and push to `main`
+- **Graveyard Lens:** a Chrome (Manifest V3) extension that marks the dead links on any page you open, after one click, with how each one died and its Wayback snapshot. It sends only the link addresses, never the page address, title, text or cookies, to `POST /api/check`. The zip is in the repo (`extension/dist/`, build with `pnpm extension:build`) and is not on the Chrome Web Store; see [extension/README.md](extension/README.md)
 - **Gravekeeper**, a Kiro Crew app that walks your watched repos weekly with Lychgate: [demir-sama/gravekeeper](https://github.com/demir-sama/gravekeeper)
 
 ## Resurrect a readable copy
@@ -129,6 +130,10 @@ Inputs:
 | `cite-dates` | `git` | `git` dates each link from local history (needs `fetch-depth: 0`); `none` skips dating |
 
 Outputs: `health` (0 to 100) and `dead` (tombstone, ghost and zombie links).
+
+The full reference (inputs, outputs, limits, privacy) is in [docs/ACTION.md](docs/ACTION.md).
+
+How the owner publishes the Action and the MCP server (nothing is published yet): [docs/PUBLISHING.md](docs/PUBLISHING.md).
 
 The run exits 1 when at least one link has a class listed in `fail-on`, and 2 when an input is invalid. Links the budget did not reach count as restless, which fails only if `restless` is in `fail-on`. This repository runs the Action on itself in `.github/workflows/lychgate.yml`.
 
