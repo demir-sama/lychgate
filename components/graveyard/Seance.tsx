@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Doc, LinkResult } from "@/lib/scan/types";
-import { reasonText, targetFor, type Choice, type Lookup } from "@/lib/patch/choice";
+import { reasonText, targetFor, type Choice, type Found, type Lookup } from "@/lib/patch/choice";
 import { framedSnapshotUrl, patchPreview } from "@/lib/patch/preview";
 import { canResurrectCopy, type MirrorState } from "@/lib/mirror/client";
 import { SpiritIcon } from "./icons";
@@ -22,23 +22,125 @@ type Props = {
   mirror?: { state: MirrorState; scanning: boolean; onPress: () => void };
 };
 
+type Snap = NonNullable<LinkResult["snapshot"]>;
+
+const pct = (n: number) => `${Math.round(n * 100)}%`;
+
+/** The archived copy, framed with no scripts, forms, popups or top navigation. Only allow-same-origin is granted. */
+function ThenPane({ r, snap }: { r: LinkResult; snap: Snap | undefined }) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <section className="pane pane-then" aria-label={snap ? `Archived copy from ${fmtTs(snap.timestamp)}` : "No archived copy"}>
+      <p className="pane-tag">
+        <span className="dot" aria-hidden="true" /> Then{snap ? ` · ${fmtTs(snap.timestamp)}` : ""}
+        {snap && <em>{snap.beforeCite ? "closest copy before it was cited" : "latest surviving copy"}</em>}
+      </p>
+      {snap ? (
+        <div className={`frame${loaded ? " is-loaded" : ""}`}>
+          <iframe
+            src={framedSnapshotUrl(snap.url)}
+            title={`Wayback Machine copy of ${r.url} from ${fmtTs(snap.timestamp)}`}
+            sandbox="allow-same-origin"
+            referrerPolicy="no-referrer"
+            loading="lazy"
+            onLoad={() => setLoaded(true)}
+          />
+          <div className="frame-wait" aria-hidden="true">
+            <span className="candle" />
+            <span>Summoning the {fmtTs(snap.timestamp).slice(0, 4)} copy…</span>
+          </div>
+        </div>
+      ) : (
+        <div className="frame frame-empty">
+          <p>The Wayback Machine never captured this page, so there is nothing to bring back. Keep it, or look for a living replacement below.</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Fact({ term, children, mono }: { term: string; children: React.ReactNode; mono?: boolean }) {
+  return (
+    <div>
+      <dt>{term}</dt>
+      <dd className={mono ? "mono" : undefined}>{children}</dd>
+    </div>
+  );
+}
+
+/** What the link says today: status, dates, redirect, title, drift and the reasons. */
+function NowPane({ r }: { r: LinkResult }) {
+  const s = SPIRITS[r.cls];
+  return (
+    <section className="pane pane-now" aria-label="The link today">
+      <p className="pane-tag">
+        <span className="dot" aria-hidden="true" /> Now · {r.status ? `HTTP ${r.status}` : "no answer"}
+      </p>
+      <div className="epitaph">
+        <SpiritIcon cls={r.cls} size={64} className="epitaph-spirit" />
+        <p className="epitaph-cause">{s.label === "Living" ? "Still alive." : `Here lies a link, ${s.verb}.`}</p>
+        <dl>
+          <Fact term="Cited">
+            {fmtDate(r.citeDate)}
+            {r.citeSource === "git" ? " (git history)" : ""}
+          </Fact>
+          {r.finalUrl && r.finalUrl !== r.url && (
+            <Fact term="Lands on" mono>
+              {r.finalUrl}
+            </Fact>
+          )}
+          {r.title && <Fact term="Title today">“{r.title.slice(0, 120)}”</Fact>}
+          {r.drift !== undefined && <Fact term="Same words as then">{pct(r.drift)}</Fact>}
+          {r.rdapRegistered && <Fact term="Domain registered">{fmtDate(r.rdapRegistered)}</Fact>}
+          <Fact term="Sure">{pct(r.confidence)}</Fact>
+        </dl>
+        <LastWords r={r} />
+        <ul className="epitaph-reasons">
+          {r.reasons.slice(1, 4).map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function FoundList({ found }: { found: Found }) {
+  return (
+    <dl className="find-found">
+      <Fact term="Found alive">
+        <a className="mono" href={found.url} target="_blank" rel="noopener noreferrer nofollow">
+          {found.url}
+        </a>
+      </Fact>
+      <Fact term="How we found it">{reasonText(found.reason)}</Fact>
+      <Fact term="Sure">{pct(found.confidence)}</Fact>
+    </dl>
+  );
+}
+
+type Option = { value: Choice; label: string; note: string; disabled: boolean };
+
+function optionsFor(snap: Snap | undefined, found: Found | null): Option[] {
+  return [
+    { value: "snapshot", label: "Wayback snapshot", note: snap ? `the copy from ${fmtTs(snap.timestamp)}` : "no archived copy exists", disabled: !snap },
+    { value: "replacement", label: "Living replacement", note: found ? found.url : "find one with the button above", disabled: !found },
+    { value: "keep", label: "Keep as is", note: "the patch leaves this link alone", disabled: false },
+  ];
+}
+
 /**
  * The séance: hold the dead link and its last good copy side by side before deciding.
- * Native <dialog> gives focus trapping and Esc for free. The iframe is sandboxed: no scripts,
- * no forms, no popups, no top navigation. Only allow-same-origin is granted, so archived
- * stylesheets that carry SRI/crossorigin attributes still load; without scripts the frame
- * cannot act on that origin.
+ * Native <dialog> gives focus trapping and Esc for free.
  */
 export function Seance({ r, docs, canPatch, choice, lookup, onLookup, onChoice, onClose, mirror }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [loaded, setLoaded] = useState(false);
   const [rising, setRising] = useState(false);
 
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (r && !d.open) {
-      setLoaded(false);
       setRising(false);
       d.showModal();
     } else if (!r && d.open) d.close();
@@ -46,7 +148,7 @@ export function Seance({ r, docs, canPatch, choice, lookup, onLookup, onChoice, 
 
   if (!r) return <dialog ref={ref} className="seance" aria-label="Séance" onClose={onClose} />;
 
-  const s = SPIRITS[r.cls];
+  const close = () => ref.current?.close();
   const snap = r.snapshot;
   const found = lookup.state === "done" ? lookup.replacement : null;
   const target = targetFor(r, choice, found);
@@ -63,22 +165,6 @@ export function Seance({ r, docs, canPatch, choice, lookup, onLookup, onChoice, 
     }
   }
 
-  const options: Array<{ value: Choice; label: string; note: string; disabled: boolean }> = [
-    {
-      value: "snapshot",
-      label: "Wayback snapshot",
-      note: snap ? `the copy from ${fmtTs(snap.timestamp)}` : "no archived copy exists",
-      disabled: !snap,
-    },
-    {
-      value: "replacement",
-      label: "Living replacement",
-      note: found ? found.url : "find one with the button above",
-      disabled: !found,
-    },
-    { value: "keep", label: "Keep as is", note: "the patch leaves this link alone", disabled: false },
-  ];
-
   return (
     <dialog
       ref={ref}
@@ -87,7 +173,7 @@ export function Seance({ r, docs, canPatch, choice, lookup, onLookup, onChoice, 
       aria-describedby="seance-d"
       onClose={onClose}
       onClick={(e) => {
-        if (e.target === e.currentTarget) ref.current?.close();
+        if (e.target === e.currentTarget) close();
       }}
     >
       <div className="seance-veil" aria-hidden="true">
@@ -99,97 +185,20 @@ export function Seance({ r, docs, canPatch, choice, lookup, onLookup, onChoice, 
           <SpiritIcon cls={r.cls} size={30} />
         </span>
         <div>
-          <p className="kind">{s.label} · séance</p>
+          <p className="kind">{SPIRITS[r.cls].label} · séance</p>
           <h2 id="seance-h">{r.reasons[0]}</h2>
           <p className="url" id="seance-d">
             {r.url}
           </p>
         </div>
-        <button type="button" className="btn btn-quiet seance-x" onClick={() => ref.current?.close()} aria-label="Close the séance">
+        <button type="button" className="btn btn-quiet seance-x" onClick={close} aria-label="Close the séance">
           ✕
         </button>
       </header>
 
       <div className="seance-panes">
-        <section className="pane pane-then" aria-label={snap ? `Archived copy from ${fmtTs(snap.timestamp)}` : "No archived copy"}>
-          <p className="pane-tag">
-            <span className="dot" aria-hidden="true" /> Then{snap ? ` · ${fmtTs(snap.timestamp)}` : ""}
-            {snap && <em>{snap.beforeCite ? "closest copy before it was cited" : "latest surviving copy"}</em>}
-          </p>
-          {snap ? (
-            <div className={`frame${loaded ? " is-loaded" : ""}`}>
-              <iframe
-                src={framedSnapshotUrl(snap.url)}
-                title={`Wayback Machine copy of ${r.url} from ${fmtTs(snap.timestamp)}`}
-                sandbox="allow-same-origin"
-                referrerPolicy="no-referrer"
-                loading="lazy"
-                onLoad={() => setLoaded(true)}
-              />
-              <div className="frame-wait" aria-hidden="true">
-                <span className="candle" />
-                <span>Summoning the {fmtTs(snap.timestamp).slice(0, 4)} copy…</span>
-              </div>
-            </div>
-          ) : (
-            <div className="frame frame-empty">
-              <p>The Wayback Machine never captured this page, so there is nothing to bring back. Keep it, or look for a living replacement below.</p>
-            </div>
-          )}
-        </section>
-
-        <section className="pane pane-now" aria-label="The link today">
-          <p className="pane-tag">
-            <span className="dot" aria-hidden="true" /> Now · {r.status ? `HTTP ${r.status}` : "no answer"}
-          </p>
-          <div className="epitaph">
-            <SpiritIcon cls={r.cls} size={64} className="epitaph-spirit" />
-            <p className="epitaph-cause">{s.label === "Living" ? "Still alive." : `Here lies a link, ${s.verb}.`}</p>
-            <dl>
-              <div>
-                <dt>Cited</dt>
-                <dd>
-                  {fmtDate(r.citeDate)}
-                  {r.citeSource === "git" ? " (git history)" : ""}
-                </dd>
-              </div>
-              {r.finalUrl && r.finalUrl !== r.url && (
-                <div>
-                  <dt>Lands on</dt>
-                  <dd className="mono">{r.finalUrl}</dd>
-                </div>
-              )}
-              {r.title && (
-                <div>
-                  <dt>Title today</dt>
-                  <dd>“{r.title.slice(0, 120)}”</dd>
-                </div>
-              )}
-              {r.drift !== undefined && (
-                <div>
-                  <dt>Same words as then</dt>
-                  <dd>{Math.round(r.drift * 100)}%</dd>
-                </div>
-              )}
-              {r.rdapRegistered && (
-                <div>
-                  <dt>Domain registered</dt>
-                  <dd>{fmtDate(r.rdapRegistered)}</dd>
-                </div>
-              )}
-              <div>
-                <dt>Sure</dt>
-                <dd>{Math.round(r.confidence * 100)}%</dd>
-              </div>
-            </dl>
-            <LastWords r={r} />
-            <ul className="epitaph-reasons">
-              {r.reasons.slice(1, 4).map((x) => (
-                <li key={x}>{x}</li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        <ThenPane key={r.url} r={r} snap={snap} />
+        <NowPane r={r} />
       </div>
 
       {resurrectable && (
@@ -205,33 +214,14 @@ export function Seance({ r, docs, canPatch, choice, lookup, onLookup, onChoice, 
             {busy && <span>Listening for a heartbeat…</span>}
             {lookup.state === "error" && <span className="find-error">{lookup.message}</span>}
             {lookup.state === "done" && !found && <span>No living replacement found{lookup.timedOut ? ". The search ran out of time before it could say for sure" : ""}.</span>}
-            {found && (
-              <dl className="find-found">
-                <div>
-                  <dt>Found alive</dt>
-                  <dd>
-                    <a className="mono" href={found.url} target="_blank" rel="noopener noreferrer nofollow">
-                      {found.url}
-                    </a>
-                  </dd>
-                </div>
-                <div>
-                  <dt>How we found it</dt>
-                  <dd>{reasonText(found.reason)}</dd>
-                </div>
-                <div>
-                  <dt>Sure</dt>
-                  <dd>{Math.round(found.confidence * 100)}%</dd>
-                </div>
-              </dl>
-            )}
+            {found && <FoundList found={found} />}
           </div>
           {canPatch && (
             <div className="choice" role="radiogroup" aria-labelledby="choice-h">
               <p className="pane-tag" id="choice-h">
                 What the patch does with this link
               </p>
-              {options.map((o) => (
+              {optionsFor(snap, found).map((o) => (
                 <label key={o.value} className={`choice-opt${o.disabled ? " is-off" : ""}${choice === o.value ? " is-on" : ""}`}>
                   <input type="radio" name="seance-choice" value={o.value} checked={choice === o.value} disabled={o.disabled} onChange={() => pick(o.value)} />
                   <span className="choice-label">{o.label}</span>
@@ -264,9 +254,7 @@ export function Seance({ r, docs, canPatch, choice, lookup, onLookup, onChoice, 
         </section>
       )}
 
-      {canPatch && resurrectable && choice === "keep" && (
-        <p className="seance-kept hint">Kept as is: the patch will not touch this link.</p>
-      )}
+      {canPatch && resurrectable && choice === "keep" && <p className="seance-kept hint">Kept as is: the patch will not touch this link.</p>}
 
       <footer className="seance-foot">
         {snap && (
@@ -275,7 +263,7 @@ export function Seance({ r, docs, canPatch, choice, lookup, onLookup, onChoice, 
           </a>
         )}
         <span className="grow" />
-        <button type="button" className="btn btn-primary" onClick={() => ref.current?.close()} autoFocus>
+        <button type="button" className="btn btn-primary" onClick={close} autoFocus>
           {canPatch && resurrectable ? "Done" : "Close"}
         </button>
       </footer>
