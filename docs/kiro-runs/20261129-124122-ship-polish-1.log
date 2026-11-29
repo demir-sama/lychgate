@@ -1,0 +1,74 @@
+[tool] Reading listing ship-polish, requirements.md:1, design.md:1, tasks.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "fogfield\|dialog\|overflow" app/globals.css | head -60; cat .kiro/hooks/lychgate.json; grep -n "hook" tests/kiro.test.ts | head -40; ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 95,125p app/globals.css; sed -n 145,180p app/globals.css; sed -n 2100,2135p app/globals.css; sed -n 1415,1450p app/globals.css; sed -n ...
+[tool] status: Completed
+[tool] Creating mobile-layout.test.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/mobile-layout.test.ts 2>&1 | tail -40
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='app/globals.css' s=open(p).read() s=s.replace(" font: 16px/1.55 var(--font-sans), ui-sans-serif, system-ui, sans-serif;\n o...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm add -D playwright-core 2>&1 | tail -5; mkdir -p scripts/qa cat > .kiro/steering/responsive.md <<'E' # Responsive rules Small screens are ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git checkout .kiro/hooks/lychgate.json && python3 - <<'E' p='.kiro/hooks/lychgate.json' s=open(p).read() new=''' }, { "name": "mobile-layo...
+[tool] status: Completed
+Tighten the selectors in the script to match the real markup.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 28,34p components/graveyard/GraveCard.tsx; grep -n 'type="submit"\|btn-primary' components/Scanner.tsx | head -5; grep -n "key ===\|\"s...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='scripts/qa/mobile-390.mjs' s=open(p).read() s=s.replace('await page.getByRole("button", { name: /scan|wake|open the gate|ra...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && tail -5 /tmp/dev.log; sed -n 360,395p components/Scanner.tsx; grep -n "seance\b\|<Seance" components/Scanner.tsx | head
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "setSeance\|RESURRECTABLE =" components/Scanner.tsx components/graveyard/*.tsx | head; grep -n "onSeance" -B2 -A6 components/graveyard...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='scripts/qa/mobile-390.mjs' s=open(p).read() s=s.replace(' "- http://169.254.169.254/latest/meta-data/",',' "- https://examp...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pkill -f "next dev" ; sleep 1; (LYCHGATE_DEV_ALLOW_FAKE_IP=1 pnpm dev >/tmp/dev.log 2>&1 &); sleep 8 cat > /tmp/dbg.mjs <<'E' import { chromiu...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (LYCHGATE_DEV_ALLOW_FAKE_IP=1 nohup pnpm dev >/tmp/dev.log 2>&1 &); sleep 8; tail -3 /tmp/dev.log; cp /tmp/dbg.mjs ./dbg.tmp.mjs && node dbg.t...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > dbg.tmp.mjs <<'E' import { chromium } from "playwright-core"; const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome"...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && BASE_URL=http://localhost:3000 CHROME_PATH=/usr/bin/google-chrome timeout 280 node scripts/qa/mobile-390.mjs 2>&1 | tail -30; tail -5 /tmp/dev...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='scripts/qa/mobile-390.mjs' s=open(p).read() s=s.replace('await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });','aw...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's|^// Exit: 0 all cases|// It makes 6 scans, which is exactly the /api/scan limit (6 per 10 minutes per IP): restart the dev server or...
+[tool] status: Completed
+My pkill took the shell down again. I'll run the steps separately.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && head -4 scripts/qa/mobile-390.mjs; (ss -ltnp 2>/dev/null | grep 3000) || echo "no server"
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (LYCHGATE_DEV_ALLOW_FAKE_IP=1 nohup pnpm dev >/tmp/dev.log 2>&1 &); sleep 8; BASE_URL=http://localhost:3000 CHROME_PATH=/usr/bin/google-chrome...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls node_modules | grep -i axe; ls node_modules/.pnpm | grep -i axe | head -3; git status --short | head -20; ls docs/kiro-runs | tail -3
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (ss -ltnp | grep ':3000' | grep -o 'pid=[0-9]*' | cut -d= -f2 | xargs -r kill) ; python3 - <<'E' p='.kiro/specs/ship-polish/tasks.md' s=open(p...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "Milestone 5\|ship-polish. task 1" KIRO_USAGE.md
+[tool] status: Completed
+Task 1 of `ship-polish` is done. `pnpm test` (46 files, 624 tests), `pnpm typecheck` and `pnpm secret-scan` all pass. I did not commit and did not touch `.kiro/agents`.
+
+**Test first:** `tests/mobile-layout.test.ts` failed on the old CSS in 4 places:
+- `.fogfield` was not clipped.
+- The dialogs had no viewport `max-width`.
+- `body` had `overflow-x: hidden`.
+- The "fixed layer with a wider child" check flagged `.fogfield`.
+
+It also has fast-check properties for the checker itself. All 9 pass now.
+
+**What changed:**
+- **`app/globals.css`:**
+  - `.fogfield` now has `overflow: hidden` and `contain: paint`.
+  - `.seance` and `.fixpanel` now have `max-width: calc(100vw - 2rem)`.
+  - I removed `overflow-x: hidden` from `body`, as design D1 requires.
+- **Steering and hook:** added `.kiro/steering/responsive.md` and the `mobile-layout-suite` `PostFileSave` hook. A matcher test for the hook is in `tests/kiro.test.ts`.
+- **Browser check:** added `playwright-core` as a devDependency and wrote `scripts/qa/mobile-390.mjs`. It exits with 2 when `BASE_URL` or `CHROME_PATH` is missing.
+- **Tracking:** ticked task 1 in `tasks.md` and added the "Milestone 5: ship-polish" section with its dated line to `KIRO_USAGE.md`.
+
+**Browser run:** I ran the script against `pnpm dev` with `/usr/bin/google-chrome`, at 390, 360 and 320 px in Night and Daylight. All 18 checks passed. In each case `scrollWidth` equalled `innerWidth`, the séance dialog sat inside the viewport, and its close button was visible. The dev server ran with `LYCHGATE_DEV_ALLOW_FAKE_IP=1`. That setting is local only and not committed.
+
+- **Axe not run:** `axe-core` isn't installed, and this task may add only `playwright-core`. The task asks for an axe pass, so the owner needs to run it or approve the dependency. The line in `KIRO_USAGE.md` says this.
+- **Scan limit:** the script makes 6 scans, which is exactly the `/api/scan` limit of 6 per 10 minutes. A second run needs a restart or a wait. I put that in the script header.
+- **`lychgate.json` diff:** I added the hook by hand so the diff is only the new entry.

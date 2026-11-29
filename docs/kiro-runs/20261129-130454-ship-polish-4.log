@@ -1,0 +1,27 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat lib/util/sameorigin.ts && cat app/api/scan/route.ts && sed -n 1,80p tests/route.test.ts && ls tests | grep -i origin; grep -n "Milestone 5...
+[tool] status: Completed
+[tool] Creating sameorigin.test.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='tests/route.test.ts' s=open(p).read() s=s.replace('const neonState = vi.hoisted(() => ({ hits: 1 }));\nvi.mock("@neondataba...
+[tool] status: Completed
+Tests fail as expected. Now implement.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat >> lib/util/sameorigin.ts <<'E' /** * True when a browser says this request came from another origin. A present `Origin` must match * the ...
+[tool] status: Completed
+The README already had that sentence, so I'll undo my duplicate.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git checkout README.md 2>&1; grep -c "A browser request from another origin" README.md; git status --short | head
+[tool] status: Completed
+The README didn't have the sentence after all, so I'll add it back.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='README.md' s=open(p).read() i=s.index('Response: `application/x-ndjson`') j=s.index('\n\n',i) s=s[:j]+'\n\nA browser reques...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -c "ship-polish\` task 4" KIRO_USAGE.md; grep -c "isBrowserCrossOrigin" README.md; git diff --stat
+[tool] status: Completed
+Task 4 is done: `/api/scan` now refuses cross-origin browser requests with a 403. `pnpm test` (673 tests, 49 files) and `pnpm typecheck` pass. I didn't run `pnpm secret-scan`, and I didn't commit or edit `.kiro/agents`.
+
+- **Tests first:** I wrote `tests/sameorigin.test.ts` and the new `tests/route.test.ts` cases, then ran them and saw them fail. The new file covers the cases from the design: a property over `Origin` and `Sec-Fetch-Site` against a table, the neither-header case, `Origin: null`, garbage values, and `isSameOrigin` pinned.
+- **Route cases:** the new cases in `tests/route.test.ts` cover the page itself, an evil `Origin`, `cross-site` and `same-site`, and a bare script. A last case checks that a refused request never reaches the limiter.
+- **Existing test edit:** the only change to existing test code is a call counter in the Neon mock in `tests/route.test.ts`.
+- **Code:** `lib/util/sameorigin.ts` has the new `isBrowserCrossOrigin`, and `isSameOrigin` is unchanged. `app/api/scan/route.ts` calls the new check first. A refused request spends no quota and its body is never read.
+- **Bundles:** I did not rebuild the Action or MCP bundles, and the full suite (including `tests/action.test.ts`) still passes.
+- **Docs and ticks:** I ticked task 4 in `tasks.md` and added the dated line to `KIRO_USAGE.md` (built in Kiro CLI by the gravedigger agent via `scripts/kiro/run-task.sh ship-polish 4`). I also added the same-origin sentence to the README API section.

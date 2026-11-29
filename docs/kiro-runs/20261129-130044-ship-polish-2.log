@@ -1,0 +1,48 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat app/layout.tsx && cat package.json && ls app lib tests | head -120 && grep -rn "lychgate-taupe" --include=*.ts --include=*.tsx app compone...
+[tool] status: Completed
+[tool] Creating site-meta.test.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/site-meta.test.ts 2>&1 | tail -25; ls public 2>/dev/null; git diff --stat -- next.config* | tail -2; ls next.config*
+[tool] status: Completed
+[tool] status: Completed
+Move the mock to top level.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='tests/site-meta.test.ts' s=open(p).read() blk=''' vi.mock("next/font/google", () => { const f = () => ({ variable: "v", cla...
+[tool] status: Completed
+[tool] Creating site.ts
+[tool] Creating robots.ts
+[tool] Creating sitemap.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n '"paths"' -A3 tsconfig.json; grep -n "alias" vitest.config.mts; ls node_modules/next/dist/compiled/@vercel/og 2>/dev/null | head -3
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating site-image.tsx
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate/app && for n in opengraph twitter; do cat > $n-image.tsx <<'E' import { ImageResponse } from "next/og"; import { SiteImage } from "@/lib/site-ima...
+[tool] Creating make-favicon.mjs
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && node scripts/make-favicon.mjs && pnpm vitest run tests/site-meta.test.ts 2>&1 | grep -vE "^\s*$" | tail -40
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='tests/site-meta.test.ts' s=open(p).read() s=s.replace('const mod = await import(`../app/${name}`);','const mod = name === "...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && echo 'export function makeFavicon(): Buffer;' > scripts/make-favicon.d.mts && pnpm typecheck 2>&1 | tail -4; pnpm test 2>&1 | grep -E "Test Fi...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='.kiro/specs/ship-polish/tasks.md' s=open(p).read() s=s.replace('- [ ] 2. Metadata','- [x] 2. Metadata',1) open(p,'w').write...
+[tool] status: Completed
+Task 2 of `ship-polish` is done. `pnpm test` (639 tests), `pnpm typecheck` and `pnpm secret-scan` all pass. I didn't commit or touch `.kiro/agents`.
+
+- **Test first:** I wrote `tests/site-meta.test.ts` first and ran it. All 15 tests failed, because the code didn't exist yet.
+- **New code:**
+  - `lib/site.ts`, with `SITE_URL` and `pickSiteUrl`, which never throws.
+  - `lib/site-image.tsx`, plus `app/opengraph-image.tsx` and `app/twitter-image.tsx`.
+  - `scripts/make-favicon.mjs` and the `.d.mts` file it needs for the typecheck. It generates `app/favicon.ico`.
+  - `app/robots.ts` and `app/sitemap.ts`.
+- **Changed:** `app/layout.tsx` now sets `metadataBase`, `openGraph`, `twitter` and a `/favicon.ico` icon entry.
+- **Preview image:** `ImageResponse` ran under Vitest. The test checks the PNG signature and the 1200 x 630 header directly, so the fallback in the design wasn't needed.
+- **Config:** `git diff` of `next.config.ts` is empty, and the CSP is unchanged.
+- **`pnpm build`:** the routes `/opengraph-image`, `/twitter-image`, `/robots.txt` and `/sitemap.xml` appear in the route table. `/favicon.ico` doesn't, because Next serves it as a static metadata file. The build also read an existing `.env.local` on this box. I didn't touch that file.
+- **Bookkeeping:** I ticked task 2 in `tasks.md` and added the dated line to the "Milestone 5" section of `KIRO_USAGE.md`.
+
+No bundle rebuild was needed, since nothing the Action or MCP server bundles changed.
