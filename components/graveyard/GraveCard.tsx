@@ -1,8 +1,10 @@
 "use client";
 
 import type { LinkResult } from "@/lib/scan/types";
+import { canResurrectCopy, type MirrorState } from "@/lib/mirror/client";
 import { SpiritIcon } from "./icons";
 import { LastWords } from "./LastWords";
+import { MirrorPanel } from "./MirrorPanel";
 import { RESURRECTABLE, SPIRITS, fmtDate, fmtTs } from "./spirits";
 
 export function graveId(url: string) {
@@ -19,9 +21,11 @@ type Props = {
   open: boolean;
   onToggle: (v: boolean) => void;
   onSeance?: () => void;
+  /** The readable-copy state for this grave; omitted where the feature is not wired (report page). */
+  mirror?: { state: MirrorState; scanning: boolean; onPress: () => void };
 };
 
-export function GraveCard({ r, canPatch, chosen, onChoose, open, onToggle, onSeance }: Props) {
+export function GraveCard({ r, canPatch, chosen, onChoose, open, onToggle, onSeance, mirror }: Props) {
   const s = SPIRITS[r.cls];
   const id = graveId(r.url);
   const conf = Math.round(r.confidence * 100);
@@ -113,6 +117,9 @@ export function GraveCard({ r, canPatch, chosen, onChoose, open, onToggle, onSea
               </label>
             )}
           </div>
+        )}
+        {mirror && r.snapshot && canResurrectCopy(r.cls, "card") && (
+          <MirrorPanel state={mirror.state} snapshotUrl={r.snapshot.url} scanning={mirror.scanning} onPress={mirror.onPress} />
         )}
       </div>
     </li>
