@@ -201,6 +201,14 @@ A browser request from another origin (a mismatched `Origin`, `Origin: null`, or
 - Redirects followed manually and re-checked per hop; the dialled IP is re-validated at connect time (DNS rebinding)
 - Body cap 512 KB, 300-link cap, per-IP rate limit, 270 s scan budget
 
+## Used on
+
+Lychgate was run over active public lists on 29 Nov 2026 and its findings were checked by hand before any change. The pull requests below were opened on 29 Nov 2026 and are open, awaiting maintainer review (none is merged yet). They fix links with a clear living replacement or Wayback snapshot. Status is as of the day written; see [submission/IMPACT-EVIDENCE.md](submission/IMPACT-EVIDENCE.md).
+
+- [cipher387/API-s-for-OSINT](https://github.com/cipher387/API-s-for-OSINT/pull/110): 9 documentation links
+- [doyensec/awesome-electronjs-hacking](https://github.com/doyensec/awesome-electronjs-hacking/pull/18): 5 article links
+- [taishi-i/awesome-japanese-nlp-resources](https://github.com/taishi-i/awesome-japanese-nlp-resources/pull/40): 1 moved link
+
 ## Built with Kiro
 
 - `.kiro/steering/` covers product, tech, structure, security, haunted design and testing
