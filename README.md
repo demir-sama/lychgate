@@ -29,14 +29,14 @@ Each grave shows cause of death, evidence, confidence and the Wayback Machine sn
 | IDE | Yes, once | Kiro IDE 1.5.49 on the Linux box, signed in with the owner's Google account. It wrote the `provenance` spec (`.kiro/specs/provenance/`: requirements, design, 17 tasks), `scripts/provenance.mjs`, `tests/provenance.test.ts` and `docs/KIRO_PROVENANCE.md`, and one hook file, `.kiro/hooks/provenance-check.kiro.hook` | Only this one feature came from the IDE; everything else is Kiro CLI. The prompt was typed into the IDE by hand because pasting truncated it; its content matches `judge/ide-brief.md`. The hook file exists and fired on a save of `lib/favicon-data.ts` (it reported the table up to date), but it did not show in the Agent Hooks panel, which displayed a legacy-hooks notice. Screenshots of the IDE session are in the gallery. |
 | Web | No | Not used | |
 | Powers | Installed, not used | The Neon power is installed in the IDE and in Kiro CLI | It is not authenticated in the IDE and no task used it. The task 3 transcript says the Neon power was not consulted, so the rate limiter follows `lib/report/store.ts`. |
-| Specs | Yes | `.kiro/specs/`: 13 here, 1 in the Gravekeeper repo | EARS requirements, design and tasks. The first scanner spec was expanded after the code existed (milestone 1). |
+| Specs | Yes | `.kiro/specs/`: 14 here, 1 in the Gravekeeper repo | EARS requirements, design and tasks. The first scanner spec was expanded after the code existed (milestone 1). |
 | Steering files | Yes | `.kiro/steering/`: 7 files | `responsive.md` was added by Kiro in ship-polish task 1. |
 | Custom agent | Yes | `.kiro/agents/gravedigger.json` | Runs one spec task per headless session through `scripts/kiro/run-task.sh`. `git push`, `git commit`, `curl`, `vercel` and `.env` access are denied, so commits and the deploy were made outside Kiro. |
 | Hooks | Yes | 8 in `.kiro/hooks/lychgate.json`, 2 on the agent | Kiro CLI shows `postToolUse` output to the person, not to the model. |
 | MCP server | Yes | `packages/lychgate-mcp`, used as `@lychgate` and by `dogfood-doc-links` | Built in Kiro CLI (milestone 3). The hook scans Markdown the agent writes. |
-| Property-based tests | Yes | fast-check in 55 test files under `tests/` | Pure logic only. No test depends on the live network. |
+| Property-based tests | Yes | fast-check in 58 test files under `tests/` | Pure logic only. No test depends on the live network. |
 | Kiro Crew app | Yes | [demir-sama/gravekeeper](https://github.com/demir-sama/gravekeeper) | Built and verified in a real Crew gateway. Its design and tasks were written after the build (ship-polish task 7). |
-| Transcripts | Yes | 90 files in `docs/kiro-runs/` | Task commits were made by an AI assistant outside Kiro after the suite passed. |
+| Transcripts | Yes | 93 files in `docs/kiro-runs/` | Task commits were made by an AI assistant outside Kiro after the suite passed. |
 | Credits | Yes | 95.40 of 4,000 (`/usage`, 26 Nov 2026) | Last figure recorded. Later runs are not counted here; the owner updates it at submission. |
 
 Not built in Kiro: milestones 1, 1b and 2 (the original scanner, the haunted UI, sharing, sound), the demo video and the deploy. See [KIRO_USAGE.md](KIRO_USAGE.md).
