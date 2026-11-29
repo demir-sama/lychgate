@@ -24,7 +24,7 @@ describe("CI workflow (R6)", () => {
     expect(yml).not.toMatch(/^[ \t]+permissions:/m);
   });
 
-  it("runs the five commands in order after the install (R6.3)", () => {
+  it("runs the six commands in order after the install (R6.3)", () => {
     const runs = code
       .map((l) => l.match(/^\s*-\s*run:\s*(.+?)\s*$/)?.[1])
       .filter((v): v is string => Boolean(v));
@@ -32,6 +32,7 @@ describe("CI workflow (R6)", () => {
       "pnpm install --frozen-lockfile",
       "pnpm typecheck",
       "pnpm test",
+      "pnpm extension:build",
       "pnpm secret-scan",
       "pnpm build",
     ]);
