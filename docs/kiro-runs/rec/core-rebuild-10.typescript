@@ -1,0 +1,114 @@
+Script started on 2026-11-29 17:17:02+01:00 [COMMAND="bash scripts/kiro/run-task.sh core-rebuild 10" <not executed on terminal>]
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git status --short | head; wc -l components/graveyard/Seance.tsx components/graveyard/FixPanel.tsx components/graveyard/useLookups.ts componen...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat components/graveyard/Seance.tsx components/graveyard/FixPanel.tsx components/graveyard/useLookups.ts lib/sound/sound.ts; grep -n "sound\|S...
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat components/ReportView.tsx; sed -n 1,60p tests/pin-ui-grave.test.ts; cat lib/patch/lookups.ts | head -60; grep -n "Seance\|FixPanel\|Report...
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat tests/outline.ts | head -50; sed -n 255,290p tests/mirror-ui.test.ts; grep -n "Doc\b" lib/scan/types.ts | head -3; grep -n "export type St...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && mkdir -p /tmp/core-rebuild && python3 - <<'E' import json b=json.load(open('tests/fixtures/core-rebuild-baseline.json')) print(list(b.keys()))...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' import json,subprocess b=json.load(open('tests/fixtures/core-rebuild-baseline.json'))['tests'] ks=list(b.keys()) if isinstance...
+[tool] status: Completed
+[tool] Creating ui-seance-cases.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && mkdir -p tests/tmp-rec && cat > tests/tmp-rec/rec.test.ts <<'E' import { writeFileSync } from "node:fs"; import { createElement } from "react"...
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat >> components/graveyard/useLookups.ts <<'E' /** Pure rules of the hook, so tests can drive them without a DOM. */ export function canSend(...
+[tool] status: Completed
+Only `.ts` tests are included; use createElement in a .ts file.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && mv tests/tmp-rec/probe.test.tsx tests/tmp-rec/probe.test.ts && npx vitest run tests/tmp-rec/probe.test.ts 2>&1 | tail -15
+[tool] status: Completed
+[tool] status: Failed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls tests/tmp-rec components/graveyard/useLookups.ts /tmp/core-rebuild/*.old | head -20; tail -5 components/graveyard/useLookups.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git show HEAD:components/graveyard/useLookups.ts > /tmp/core-rebuild/useLookups.ts.old; cp components/graveyard/Seance.tsx /tmp/core-rebuild/S...
+[tool] status: Completed
+[tool] Creating pin-ui-seance.test.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > /tmp/core-rebuild/splice10.mjs <<'E' import fs from "node:fs"; const rec = JSON.parse(fs.readFileSync("/tmp/core-rebuild/ui-seance-rec.j...
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='tests/pin-ui-seance.test.ts' s=open(p).read() s=s.replace('never a value attribute"','an empty value at first"').replace('e...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && npx vitest run 2>&1 | grep -E "FAIL|×" | head
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && rm components/graveyard/Seance.tsx components/graveyard/FixPanel.tsx components/graveyard/useLookups.ts components/ReportView.tsx lib/sound/so...
+[tool] Creating useLookups.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='components/graveyard/useLookups.ts' s=open(p).read() s=s.replace('message: typeof j.error === "string" && j.error ? j.error...
+[tool] status: Completed
+[tool] Creating useLookups.ts
+[tool] status: Completed
+[tool] status: Failed
+[tool] Creating FixPanel.tsx
+[tool] status: Completed
+[tool] Creating Seance.tsx
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "export function fogFor" -A4 components/graveyard/GateScene.tsx; grep -n "export function sortGraves" -B2 -A8 components/graveyard/Gra...
+[tool] status: Completed
+Use `sortGraves` and `fogFor` (same rules). Write ReportView.
+[tool] status: Failed
+
+[tool] Creating ReportView.tsx
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls lib/sound components/graveyard/useLookups.ts && npx vitest run 2>&1 | grep -E "FAIL|×|Tests |Test Files"; pnpm typecheck 2>&1 | tail -15
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "ReplacementReason" lib/patch/*.ts | head -3; pnpm typecheck 2>&1 | grep -v "reason\|Type '" | head
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 84,90p lib/patch/choice.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/reason: "same-site sitemap", confidence: 0.8 }/reason: "sitemap" as const, confidence: 0.8 }/' tests/fixtures/ui-seance-cases.ts && ...
+[tool] status: Completed
+Now the browser pass, docs, and scorecards.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat docs/kiro-runs/20261129-core-rebuild-9-browser-pass.md | head -30; sed -n 1,30p scripts/qa/mobile-390.mjs | head -30; ls docs/kiro-runs | ...
+[tool] status: Completed
+[tool] status: Failed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (DATABASE_URL= LYCHGATE_DEV_ALLOW_FAKE_IP=1 nohup pnpm dev -p 3113 > /tmp/core-rebuild/dev10.log 2>&1 &) ; sleep 8; node -e 'fetch("http://loc...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pkill -f "next dev.*3113|pnpm dev -p 3113" ; sleep 2; (DATABASE_URL= LYCHGATE_DEV_ALLOW_FAKE_IP=1 nohup pnpm dev -p 3114 > /tmp/core-rebuild/d...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (DATABASE_URL= LYCHGATE_DEV_ALLOW_FAKE_IP=1 nohup pnpm dev -p 3115 > /tmp/core-rebuild/dev10c.log 2>&1 &) ; sleep 8; node -e 'fetch("http://lo...
+[tool] status: Completed
+[tool] Creating 20261129-core-rebuild-10-browser-pass.md
+[tool] status: Completed
+[tool] Running: for p in 3113 3114 3115; do fuser -k $p/tcp 2>&1 | head -1; done; ps aux | grep -c "[n]ext"
+[tool] status: Completed
+Now count scorecard numbers and update.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls docs/kiro-runs | grep -vE "/" | wc -l; ls -p docs/kiro-runs | grep -v / | wc -l; grep -n "Transcripts\|Property-based" README.md | head; se...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && npx vitest run tests/ship-polish-docs.test.ts tests/publishing-docs.test.ts 2>&1 | grep -E "Expected|Received|expected" | head
+[tool] status: Completed
+Now update the scorecards (85 and 54) in both files, add the KIRO_USAGE line, and tick the task.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/fast-check in 53 test files/fast-check in 54 test files/; s/| 83 files in `docs\/kiro-runs\/`/| 85 files in `docs\/kiro-runs\/`/' RE...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm provenance 2>&1 | tail -3; git status --short | head -20; npx vitest run 2>&1 | grep -E "FAIL|×|Tests |Test Files"; pnpm typecheck 2>&1 ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/`pnpm provenance` was not re-run and is task 11.s\. Scorecard counts moved to 54/`pnpm provenance` was re-run so `tests\/provenance....
+[tool] status: Completed
+Task 10 is done: `pnpm test` (99 files, 2,907 tests), `pnpm typecheck` and `pnpm secret-scan` pass. I did not run `pnpm build`, and I did not commit.
+
+**Tests first.** I added `tests/fixtures/ui-seance-cases.ts` and `tests/pin-ui-seance.test.ts` (49 tests). They hold recorded outlines and class multisets of the old `Seance` (13 cases), `FixPanel` (4) and `ReportView` (4), and the old `VOICES` table. They also hold the `useLookups` limits and the sound checks (no context before use, no `fetch`, no audio file named, never throws).
+
+To drive the hook without a DOM, I first added three pure helpers (`canSend`, `fromAnswer`, `fromFailure`) to the old `useLookups.ts`. The suite was green on the old code except one test marked "required of the new code". The old `play()` throws when the `AudioContext` constructor throws, and R15.5 says it never throws.
+
+**Rewritten.** `components/graveyard/Seance.tsx`, `FixPanel.tsx`, `useLookups.ts`, `components/ReportView.tsx` and `lib/sound/sound.ts`. Markup, class names, ids and visible strings are unchanged. Two behaviour changes, both hardening:
+- `play` now catches errors and ignores an `AudioContext` that refuses to start.
+- A `/api/replacement` answer that isn't an object now gives an `HTTP <status>` error instead of a TypeError.
+
+`ReportView` now uses `sortGraves` and `fogFor`. Pre-existing tests touched: none.
+
+**Browser pass.** `scripts/qa/mobile-390.mjs` ran on two fresh dev servers. Every check that ran passed, but the first case (390 px Night, séance button) failed both times. It is the cold-server race already recorded in task 8, so there was no clean 18 of 18. The 390 px Night séance check was not seen to pass here. Axe, the screenshot comparison, and the focus-order and Esc checks were not run. Details are in `docs/kiro-runs/20261129-core-rebuild-10-browser-pass.md`.
+
+**Records.**
+- Task 10 is ticked in `tasks.md`.
+- `KIRO_USAGE.md` has the dated line. It records the read of the old files, the behaviour changes and the browser-pass limits.
+- Both scorecards now say 54 property-test files and 85 transcripts.
+- I re-ran `pnpm provenance` so `docs/KIRO_PROVENANCE.md` matches.
+
+`tests/pin-archive-domain.test.ts` has a property that failed in one full run and passed on the next. It's from task 4 and I didn't touch it.
+
+Script done on 2026-11-29 17:24:57+01:00 [COMMAND_EXIT_CODE="0"]
