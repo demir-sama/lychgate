@@ -1,0 +1,90 @@
+I'll start by reading the spec files for task 9.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate/.kiro/specs/core-rebuild && wc -l requirements.md design.md tasks.md && cat tasks.md
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate/.kiro/specs/core-rebuild && grep -n "R14\|R2\.\|R3\.\|R4\." requirements.md | head -60; grep -n -i "grave\|R14\|Method" design.md | head -40; cd ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1,40p .kiro/specs/core-rebuild/design.md; sed -n 120,140p .kiro/specs/core-rebuild/requirements.md; cat tests/outline.ts; cd components...
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat components/graveyard/GateScene.tsx; sed -n 1,80p tests/pin-ui-scan.test.ts; grep -n "GraveCard\|Plot\|GateScene\|HealthGauge\|useGraveKeys...
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1,30p components/Scanner.tsx; sed -n 60,297p components/Scanner.tsx; sed -n 80,200p tests/pin-ui-scan.test.ts | cut -c1-200; git status...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "MirrorState" -A8 lib/mirror/client.ts | head -30; cat components/graveyard/MirrorPanel.tsx | sed -n 1,25p; sed -n 1,40p lib/scan/type...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "MirrorOk\b" -B1 -A8 lib/mirror/client.ts | head -30; grep -n "GraveCard\|Plot\|LastWords\|GateScene" tests/epitaph-ui.test.ts tests/m...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && mkdir -p /tmp/core-rebuild && cat > tests/fixtures/ui-grave-cases.ts <<'EOF' // Inputs for tests/pin-ui-grave.test.ts (core-rebuild task 9). O...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > /tmp/core-rebuild/gen.mjs <<'EOF' import { readFileSync, writeFileSync } from "node:fs"; const rec = JSON.parse(readFileSync("/tmp/core-...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > components/graveyard/GraveList.tsx <<'EOF' import type { ReactNode, RefObject } from "react"; import type { LinkClass } from "@/lib/clas...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p="components/Scanner.tsx" s=open(p).read() s=s.replace('import { GateScene } from "./graveyard/GateScene";','import { GateS...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "FAIL|✗|×|AssertionError" | head -20
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/fast-check in 52 test files/fast-check in 53 test files/; s/| 81 files in `docs\/kiro-runs\/`/| 82 files in `docs\/kiro-runs\/`/' RE...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm provenance 2>&1 | tail -3; pnpm test 2>&1 | grep -E "×|Tests |AssertionError" | head
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && for f in GraveCard LastWords Plot HealthGauge icons GateScene; do cp components/graveyard/$f.tsx /tmp/core-rebuild/$f.tsx.old; git rm -q --cac...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > components/graveyard/GraveCard.tsx <<'EOF' "use client"; import type { LinkResult } from "@/lib/scan/types"; import { canResurrectCopy, ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > components/graveyard/GateScene.tsx <<'EOF' /** * The lychgate at night, an original SVG drawn for this project. * - `open` swings the do...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && rm -f tests/zz-record.test.ts && pnpm typecheck 2>&1 | tail -3; pnpm test 2>&1 | grep -E "×|Tests |Test Files"; pnpm secret-scan 2>&1 | tail ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && for i in 1 2 3; do pnpm vitest run tests/pin-patch-report.test.ts 2>&1 | grep -E "×|Tests "; done; pnpm vitest run tests/pin-patch-report.tes...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "every generated id" -B2 -A8 tests/pin-patch-report.test.ts | head -30; grep -n "export function newReportId\|export function isReport...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && which chromium chromium-browser google-chrome chrome 2>/dev/null; ls ~/.cache/ms-playwright 2>/dev/null; sed -n 1,30p docs/kiro-runs/20261129-...
+[tool] status: Completed
+[tool] status: Failed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (DATABASE_URL= LYCHGATE_DEV_ALLOW_FAKE_IP=1 nohup pnpm dev -p 3112 >/tmp/core-rebuild/dev9.log 2>&1 &) ; node -e 'for(let i=0;i<40;i++){try{co...
+[tool] status: Completed
+18 of 18 passed. I'll stop the dev server, write the record, then tick the task and add the usage line.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pkill -f "next dev -p 3112" ; pkill -f "pnpm dev -p 3112"; cat > docs/kiro-runs/20261129-core-rebuild-9-browser-pass.md <<'EOF' # core-rebuild...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls docs/kiro-runs/20261129-core-rebuild-9-browser-pass.md; grep -n "^- \[.\] 9\." .kiro/specs/core-rebuild/tasks.md | cut -c1-30; grep -c "cor...
+[tool] status: Completed
+Nothing was written, so I'll redo it without `pkill`. The dev server is no longer running.
+[tool] Creating 20261129-core-rebuild-9-browser-pass.md
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p=".kiro/specs/core-rebuild/tasks.md" s=open(p).read() s=s.replace("- [ ] 9. UI part 2","- [x] 9. UI part 2") open(p,"w").wr...
+[tool] status: Completed
+[tool] status: Completed
+The new browser-pass record is one more transcript file, so the counts moved again.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls docs/kiro-runs | wc -l; pnpm test 2>&1 | grep -E "expected" | head -4
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/| 82 files in `docs\/kiro-runs\/`/| 83 files in `docs\/kiro-runs\/`/' README.md KIRO_USAGE.md && sed -i 's/Scorecard counts moved to...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "×|Tests |Test Files"; pnpm vitest run tests/pin-github-scan.test.ts tests/pin-archive-domain.test.ts 2>&1 | grep -E...
+[tool] status: Completed
+Task 9 is done and ticked. `pnpm test` (98 files, 2,858 tests), `pnpm typecheck`, `pnpm secret-scan` and `pnpm build` all pass. The first full `pnpm test` runs had one failure each, in a different test, and each passed when I reran it.
+
+**What I built**
+- **New file:** `components/graveyard/GraveList.tsx`. It has `sortGraves`, the pure `walkKey` for j/k, and the list with its "No … here." line.
+- **Rewritten:** `GraveCard`, `LastWords`, `Plot`, `HealthGauge`, `icons` and `GateScene`. The markup is unchanged for every recorded case. `spirits.ts` is untouched.
+- **Added to `GateScene.tsx`:** `fogFor(health, started)`, which gives `max(0.12, (100 - health) / 100)` once a scan has started and 0.35 before.
+- **Edited outside the task's list:** `Scanner.tsx` and `useGraveKeys.ts`, to use `GraveList`, `sortGraves`, `walkKey` and `fogFor`. `Scanner.tsx` is now 296 lines.
+
+**Tests**
+- **Pin test:** `tests/pin-ui-grave.test.ts` has 91 tests, including 11 fast-check properties and recorded tables of 12 or more cases per component.
+- **Fixture:** its inputs are in `tests/fixtures/ui-grave-cases.ts`. The recorded outlines come from the old components, rendered by a throwaway test that is not committed.
+- **Green on old code:** the pin test passed on the old code except one static check that `Scanner.tsx` uses `fogFor`. That passed once I wired `Scanner.tsx`, before the old files were removed.
+- **Browser pass:** `scripts/qa/mobile-390.mjs` passed 18 of 18 in one run, recorded in `docs/kiro-runs/20261129-core-rebuild-9-browser-pass.md`. I did not run axe, the screenshot comparison, or the focus-order and Esc checks.
+
+**Bookkeeping**
+- **Provenance:** `pnpm provenance` was re-run.
+- **Scorecards:** both now say 53 property-test files and 83 transcripts.
+- **`KIRO_USAGE.md`:** has the dated task 9 line.
+- **Not run:** `pnpm action:build` and `pnpm mcp:build`, because no bundled file changed.
+
+**Things to know**
+- **Not a clean-room rewrite:** I read all six old files in full before writing the pin test. The `KIRO_USAGE.md` line says so.
+- **Flaky tests, neither edited:**
+  - `tests/mcp*.test.ts` fails once in a while under parallel load.
+  - A property in `tests/pin-patch-report.test.ts` fails when the generated label is `<`, because every SVG contains that character. `findSnapshot picks the latest CDX row…` also failed once under load and passed on rerun.
+
+I did not commit anything or touch `.kiro/agents`.

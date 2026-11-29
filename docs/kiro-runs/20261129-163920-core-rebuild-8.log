@@ -1,0 +1,190 @@
+I'll start by reading the spec files for this task.
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+Task 7's owner review is marked approved, so task 8 can run. Next I'll read the current UI code.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git status --short | head -20; wc -l components/Scanner.tsx components/graveyard/*; ls tests | grep -i -E "site-ui|fix-ui|epitaph-ui|mobile|mi...
+[tool] status: Completed
+[tool] Reading Scanner.tsx:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat vitest.config.mts; cat components/graveyard/useLookups.ts; sed -n 1,40p tests/epitaph-ui.test.ts; cat scripts/qa/mobile-390.mjs | head -40...
+[tool] status: Completed
+First I'll write the outline helper and a throwaway recorder that runs the old `Scanner` with injected state.
+[tool] Creating outline.ts
+[tool] status: Completed
+[tool] Creating _record.tmp.test.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && npx vitest run tests/_record.tmp.test.ts 2>&1 | tail -30
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' import json d=json.load(open('/tmp/core-rebuild-8-record.json'))['cases'] for k,v in d.items(): print(k,{a:len(b) for a,b in v...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='tests/_record.tmp.test.ts' s=open(p).read() s=s.replace(''' doneFiltered:''',''' lostWeb: { 11: "o/r", 12: 5, 13: results, ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "ScanEvent\|ScanSummary\|export type Doc" -A12 lib/scan/types.ts | head -60; cat components/graveyard/useMirror.ts | head -30; cat lib...
+[tool] status: Completed
+Now the reducer and its hook.
+[tool] Creating scanState.ts
+[tool] status: Completed
+[tool] Editing scanState.ts
+[tool] Creating useScan.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating exportText.ts
+[tool] Creating ScanForm.tsx
+[tool] Creating Presets.tsx
+[tool] Creating Summary.tsx
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Failed
+[tool] Creating useSettings.ts
+[tool] Creating useShare.ts
+[tool] status: Completed
+[tool] status: Completed
+The Topbar write failed because I left out `path`. I'll redo it.
+[tool] Creating Topbar.tsx
+[tool] status: Completed
+[tool] Creating usePatchPlan.ts
+[tool] Creating Exports.tsx
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && mkdir -p /tmp/core-rebuild/components && cp components/Scanner.tsx /tmp/core-rebuild/components/Scanner.tsx && rm components/Scanner.tsx && ls...
+[tool] Creating Scanner.tsx
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && wc -l components/Scanner.tsx components/graveyard/{scanState.ts,useScan.ts,ScanForm.tsx,Presets.tsx,Summary.tsx,Exports.tsx,Topbar.tsx,usePatc...
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && wc -l components/Scanner.tsx /tmp/core-rebuild/components/Scanner.tsx; head -3 components/Scanner.tsx; npx tsc --noEmit 2>&1 | head
+[tool] status: Completed
+The two calls raced. My new file got copied to `/tmp` and the working copy was removed. I'll put the new file back and save the real old file from git.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cp /tmp/core-rebuild/components/Scanner.tsx components/Scanner.tsx && git show HEAD:components/Scanner.tsx > /tmp/core-rebuild/components/Scan...
+[tool] status: Completed
+Scanner.tsx is 324 lines and the cap is 300. I'll move the keyboard handler into a hook.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' s=open('components/Scanner.tsx').read() a=s.index(' // Keyboard: "/" focuses') b=s.index(' const mirrorOf') block=s[a:b] s=s[:...
+[tool] status: Completed
+Now the pin test. I'll generate its recorded literals from the old-code recording.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' import json d=json.load(open('/tmp/core-rebuild-8-record.json'))['cases'] keep={} for k,v in d.items(): keep[k]={a:b for a,b i...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' import json d=json.load(open('/tmp/core-rebuild-8-record.json'))['cases'] head=open('/tmp/pin-head.ts').read().split('const RE...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > /tmp/pin-tail.ts <<'E' // --------------------------------------------------------------------------------------------------------------...
+[tool] status: Completed
+All 53 pass on the first run, so I'll check they aren't vacuous. I'll tidy the `fold` helper, then mutate a class name to confirm a test fails.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' import re p='tests/pin-ui-scan.test.ts' s=open(p).read() a=s.index('function fold(') b=s.index('const nums =') s=s[:a]+'''cons...
+[tool] status: Completed
+The mutation fails three tests, so they aren't vacuous. Next is the full gate.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -c 'className="chip"' components/graveyard/Summary.tsx; pnpm typecheck 2>&1 | tail -5; pnpm test 2>&1 | tail -40
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "^ FAIL|FAIL " | sort | uniq
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "Scanner" tests/fix-ui.test.ts tests/site-ui.test.ts tests/testing-doc.test.ts tests/wayback-count.test.ts tests/core-rebuild-guard.te...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 185,215p tests/fix-ui.test.ts; sed -n 312,345p tests/fix-ui.test.ts; sed -n 1,12p tests/site-ui.test.ts; sed -n 50,66p tests/testing-do...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat tests/site-ui.test.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' def sub(p, pairs): s=open(p).read() for a,b in pairs: assert a in s,(p,a) s=s.replace(a,b,1) open(p,'w').wr...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/docs: fc.constant(\[\]), warnings/docs: fc.constant<Doc[]>([]), warnings/; s/import type { LinkResult, ScanEvent, ScanSummary }/impo...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && npx vitest run tests/mcp.test.ts 2>&1 | grep -E "Tests|FAIL|Error|rror:" | head; ls docs/kiro-runs/*.log | wc -l; ls docs/kiro-runs | wc -l; g...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && npx vitest run tests/ship-polish-docs.test.ts tests/publishing-docs.test.ts 2>&1 | grep -E "expected|Expected|Received|\+|\- " | head -20; pnp...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/fast-check in 51 test files/fast-check in 52 test files/; s/| 79 files in `docs\/kiro-runs\/`/| 80 files in `docs\/kiro-runs\/`/' RE...
+[tool] status: Completed
+Now the browser pass. I'll check for a Chrome binary, then start the dev server.
+[tool] status: Failed
+
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && which google-chrome chromium chromium-browser chrome 2>&1 | head -3; ls ~/.cache/ms-playwright /opt 2>&1 | head
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (LYCHGATE_DEV_ALLOW_FAKE_IP=1 nohup pnpm dev -p 3111 > /tmp/dev8.log 2>&1 &) ; sleep 9; tail -5 /tmp/dev8.log; BASE_URL=http://localhost:3111 ...
+[tool] status: Completed
+One check failed on the first case, 390px night. The server had just compiled, so I'll restart it to reset the limiter and run again.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pkill -f "next dev" ; sleep 2; (LYCHGATE_DEV_ALLOW_FAKE_IP=1 nohup pnpm dev -p 3111 > /tmp/dev8.log 2>&1 &) ; sleep 8; curl_free=1; node -e "f...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (ss -ltnp 2>/dev/null | grep 3111 || echo none)
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (LYCHGATE_DEV_ALLOW_FAKE_IP=1 nohup pnpm dev -p 3111 > /tmp/dev8.log 2>&1 &) ; sleep 8; node -e "fetch('http://localhost:3111/').then(r=>conso...
+[tool] status: Completed
+The first case fails both times and the other 15 pass. I'll write a one-scan diagnostic to see whether this is cold-start slowness or a regression.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 40,80p scripts/qa/mobile-390.mjs
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && fuser -k 3111/tcp; sleep 1; (LYCHGATE_DEV_ALLOW_FAKE_IP=1 nohup pnpm dev -p 3111 > /tmp/dev8.log 2>&1 &) ; sleep 8; cat > /tmp/diag8.mjs <<'E'...
+[tool] status: Completed
+A single scan works: three graves, a séance button, and it finished in 2.7 s. The failures look like cold-start timing. I'll restart, warm the routes, and rerun the full script.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && fuser -k 3111/tcp 2>/dev/null; sleep 1; (LYCHGATE_DEV_ALLOW_FAKE_IP=1 nohup pnpm dev -p 3111 > /tmp/dev8.log 2>&1 &) ; sleep 8; node -e " (asy...
+[tool] status: Completed
+The limiter persists across restarts and returned 429, so the full script has to wait for the window to pass. I'll gather the numbers for the records first.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -c "fc.assert" tests/pin-ui-scan.test.ts; grep -c "^const [A-Z_]* = \[" tests/pin-ui-scan.test.ts; grep -c "^ { name:" tests/pin-ui-scan....
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -ln "components/Scanner" tests/*.ts; grep -rn "components/Scanner" app | head -3
+[tool] status: Completed
+[tool] Running: sleep 170; date +%H:%M
+[tool] status: Completed
+[tool] Running: sleep 175; cd /workspace/hackathons/kiroween/lychgate && node -e "fetch('http://localhost:3111/api/scan',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}).then(r=>cons...
+[tool] status: Completed
+Probe returns 400, not 429, so the window has reset. Running the full pass now.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && BASE_URL=http://localhost:3111 CHROME_PATH=/usr/bin/google-chrome timeout 240 node scripts/qa/mobile-390.mjs 2>&1 | cut -c1-200 | tail -20; ec...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && fuser -k 3111/tcp 2>/dev/null; sleep 1; (DATABASE_URL= LYCHGATE_DEV_ALLOW_FAKE_IP=1 nohup pnpm dev -p 3111 > /tmp/dev8.log 2>&1 &) ; sleep 8 c...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cp components/Scanner.tsx /tmp/new-Scanner.tsx && cp /tmp/core-rebuild/components/Scanner.tsx components/Scanner.tsx && fuser -k 3111/tcp 2>/d...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (DATABASE_URL= LYCHGATE_DEV_ALLOW_FAKE_IP=1 nohup pnpm dev -p 3111 > /tmp/dev8.log 2>&1 &) ; sleep 8; node -e " (async()=>{await fetch('http:/...
+[tool] status: Completed
+The 400 warm-up POST used one of the six limiter slots, which is why the last case timed out. I'll warm with GET requests instead, since they don't touch the limiter.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && fuser -k 3111/tcp 2>/dev/null; sleep 1; (DATABASE_URL= LYCHGATE_DEV_ALLOW_FAKE_IP=1 nohup pnpm dev -p 3111 > /tmp/dev8.log 2>&1 &) ; sleep 8; ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && fuser -k 3111/tcp 2>/dev/null; cat docs/kiro-runs/20261129-epitaph-4-browser-pass.md | head -20
+[tool] status: Completed
+[tool] Creating 20261129-core-rebuild-8-browser-pass.md
+[tool] status: Completed
+The result table I wrote has wrong counts and a muddled summary. I'll rewrite that section with the real numbers.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='docs/kiro-runs/20261129-core-rebuild-8-browser-pass.md' s=open(p).read() a=s.index('## Result') b=s.index('## Why the first...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='KIRO_USAGE.md' lines=open(p).read().split('\n') i=[k for k,l in enumerate(lines) if l.startswith('- 29 Nov 2026: `core-rebu...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm typecheck 2>&1 | tail -4; echo ---; pnpm test 2>&1 | tail -15
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "FAIL|Error" | sort | uniq | head;
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/fast-check in 52 test files/fast-check in 52 test files/; s/| 80 files in `docs\/kiro-runs\/`/| 81 files in `docs\/kiro-runs\/`/' RE...
+[tool] status: Completed
+`pickSnapshot` fails intermittently in task 4's pin test, when `fc.date` generates an invalid date. That isn't this task's file, so I'll rerun the suite and see.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && for i in 1 2; do pnpm test 2>&1 | grep -E "^ FAIL|Tests |Test Files"; done; pnpm typecheck 2>&1 | tail -2; pnpm secret-scan 2>&1 | tail -1; pn...
+[tool] status: Completed
+Tests, typecheck, secret-scan and provenance check pass. Last is `pnpm build`.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && timeout 280 pnpm build 2>&1 | tail -25
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git status --short | grep -v "^?? docs/kiro-runs/rec" ; ss -ltn | grep 3111 || echo "dev server stopped"
+[tool] status: Completed
+Task 8 is done and ticked in `tasks.md`. `pnpm test` (97 files, 2,767 tests), `pnpm typecheck`, `pnpm secret-scan`, `pnpm build` and `pnpm provenance:check` all pass. No single run of `mobile-390.mjs` passed all 18 checks, and axe and the screenshot comparison were not run.
+
+**What changed**
+- **Scanner.tsx:** it went from 762 to 297 lines and is now the composition root.
+- **Files the task listed:** `scanState.ts`, `useScan.ts`, `ScanForm.tsx`, `Presets.tsx` and `Summary.tsx`. `scanState.ts` has no React import. `useScan.ts` aborts the previous request on a new scan and on unmount.
+- **Extra files, to keep every file at 300 lines or fewer:** `Topbar.tsx`, `Exports.tsx`, `usePatchPlan.ts`, `useSettings.ts`, `useShare.ts`, `useGraveKeys.ts` and `exportText.ts`. The j/k handler moved unchanged, and task 9 still owns `GraveList`.
+- **Pin test:** `tests/pin-ui-scan.test.ts` (53 tests) compares markup outlines recorded from the old Scanner, with text dropped. Changing one class name made 3 of its tests fail. The event-stream expectations come from the old inline handler's strings, not from a recorded run.
+
+**Old tests I edited**
+Four existing tests grep `components/Scanner.tsx` for code that has moved. I pointed each at the new file and kept its assertion's intent: `site-ui`, `fix-ui` (2 checks), `testing-doc` and `wayback-count`. I also replaced `components/Scanner.tsx` in the baseline fixture's network allow-list with `useScan.ts` and `useShare.ts`, because the browser `fetch` calls moved there.
+
+**Behaviour changes**
+- A malformed NDJSON line is now skipped. The old code showed an error.
+- A stream that closes without `done` now ends as `aborted`, with the status text unchanged.
+- Results beyond `meta.total` are dropped.
+
+**Browser pass**
+- Every one of the 18 checks passed in at least one run, and no run had a failed width or séance-position check.
+- The recurring failure is the first case (390 px Night), which the script runs against a cold server. The script waits 1.5 s after the first grave for a séance button that arrives about 3.2 s after the click.
+- I swapped the old Scanner back in for one scan. The old code was just as slow: first grave 1865 ms and séance button 3166 ms, against 1850 ms and 3169 ms for the new one.
+- The record is in `docs/kiro-runs/20261129-core-rebuild-8-browser-pass.md`.
+
+**Process notes**
+- A parallel call copied my new `Scanner.tsx` over the old backup. I restored the real old file from `git show HEAD:`, and the line in `KIRO_USAGE.md` says so.
+- `tests/pin-archive-domain.test.ts` (task 4) failed once when `fc.date` generated an invalid date, and passed on three reruns of the full suite. I left it alone as it isn't this task's file. `tests/mcp.test.ts` also failed once under load earlier and passed alone.
+- The rate limiter in `.env.local` is shared through the database and survives dev-server restarts. I ran the later passes with an empty `DATABASE_URL` so they used the in-memory limiter.
+- I ran `pnpm provenance` to regenerate the table and updated both scorecards to 52 property-test files and 81 transcripts.
+
+I did not commit and did not touch `.kiro/agents`. The `KIRO_USAGE.md` line for task 8 is added.
