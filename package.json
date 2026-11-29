@@ -16,7 +16,9 @@
     "pack-check": "node scripts/pack-check.mjs",
     "mcp:build": "node scripts/mcp-build.mjs",
     "action:build": "node scripts/action-build.mjs",
-    "extension:build": "node scripts/extension-build.mjs"
+    "extension:build": "node scripts/extension-build.mjs",
+    "provenance": "node scripts/provenance.mjs",
+    "provenance:check": "node scripts/provenance.mjs --check"
   },
   "packageManager": "pnpm@10.34.6",
   "dependencies": {
