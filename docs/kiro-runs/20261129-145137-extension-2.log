@@ -1,0 +1,79 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+Both owner steering amendments appear to be in place. I'll check them on disk and look at the existing code I need.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n -i "extension" .kiro/steering/product.md .kiro/steering/structure.md; ls extension 2>&1 | head; cat lib/util/url.ts; cat tsconfig.json...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "export function mirrorPath" -B2 -A8 lib/mirror/render.ts; sed -n 1,30p lib/mirror/path.ts; cat package.json | grep -n "fast-check\|\"...
+[tool] status: Completed
+Both owner steering amendments are on disk, so task 2 can proceed. I'll write the tests first.
+[tool] Creating extension-urls.test.ts
+[tool] Creating extension-cache.test.ts
+[tool] Creating extension-badge.test.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+Next I'll run the three new files to confirm they fail before the modules exist.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && npx vitest run tests/extension-urls.test.ts tests/extension-cache.test.ts tests/extension-badge.test.ts 2>&1 | tail -15
+[tool] status: Completed
+All three fail as expected. Now the modules and their `.d.ts` files.
+[tool] Creating config.js
+[tool] Creating config.d.ts
+[tool] Creating urls.js
+[tool] Creating urls.d.ts
+[tool] Creating cache.js
+[tool] Creating cache.d.ts
+[tool] Creating errors.js
+[tool] Creating errors.d.ts
+[tool] Creating badge.js
+[tool] Creating badge.d.ts
+[tool] Creating popup-model.js
+[tool] Creating popup-model.d.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && npx vitest run tests/extension-urls.test.ts tests/extension-cache.test.ts tests/extension-badge.test.ts 2>&1 | grep -v "^$" | head -70
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (pnpm typecheck 2>&1 | tail -15); (pnpm test 2>&1 | tail -15)
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/results: { url: string }\[\]/results: { url: string; [key: string]: any }[]/' extension/lib/cache.d.ts && pnpm typecheck 2>&1 | tail...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && for i in 1 2 3; do npx vitest run tests/wayback-count.test.ts 2>&1 | grep -E "Tests |FAIL"; done; sed -n 100,125p tests/wayback-count.test.ts;...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "transcriptCount\|pbtCount" tests/ship-polish-docs.test.ts | head -5; grep -n "36 test files\|59 files" README.md KIRO_USAGE.md
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && n=$(find docs/kiro-runs -maxdepth 1 -type f | wc -l); echo $n; sed -i "s/fast-check in 36 test files/fast-check in 39 test files/; s/| 59 file...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/^- \[ \] 2\. Extension pure logic\./- [x] 2. Extension pure logic./' .kiro/specs/extension/tasks.md && python3 - <<'E' p='KIRO_USAGE...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm secret-scan 2>&1 | head -10
+[tool] status: Completed
+Task 2 is done and ticked in `tasks.md`. `pnpm test` (1,545 tests) and `pnpm typecheck` pass. `pnpm secret-scan` still reports four findings, all in the old `resurrection` task 2 transcript and its `rec/` typescript. None are in files from this task, so I left them alone.
+
+The owner steps are in place: `product.md` lists the Lens as in scope and `structure.md` has `extension/` and `lib/check/`.
+
+**What I added**
+- **Modules:** `extension/lib/config.js`, `urls.js`, `cache.js`, `errors.js`, `badge.js` and `popup-model.js`, each with a sibling `.d.ts`. `MIRROR_AVAILABLE` is `false`.
+- **Tests:** `tests/extension-urls.test.ts`, `tests/extension-cache.test.ts` and `tests/extension-badge.test.ts`. I ran them before the modules existed and all three failed on the missing imports. The contrast ratios are computed in the test.
+- **`KIRO_USAGE.md`:** one dated line under "Milestone 6: extension", saying it was built in Kiro CLI by the gravedigger agent via `scripts/kiro/run-task.sh extension 2`.
+
+**Choices to check**
+- `filterLinks` sends each link's canonical key, so the fragment is dropped before anything leaves the browser. This is also what the worker will use to join results back to links.
+- The tombstone, ghost, zombie and drifted glyphs are ✝, ◌, ☣ and ≈. The design left them open.
+- `describeError` takes a number, `"timeout"` or `"network"` as its status.
+
+**Existing tests and docs I touched**
+- **Scorecard counts:** `tests/ship-polish-docs.test.ts` failed because `README.md` and `KIRO_USAGE.md` said 36 property-test files and 59 transcripts. I changed them to the disk values, 39 and 60, which the spec leaves to task 7. No test was edited.
+
+**Flaky test**
+- `tests/wayback-count.test.ts` failed once in a full run with counterexample `[0,0,0]` and passed in three isolated runs and the final full run. I didn't touch it. It looks like a pre-existing flaky property, so I'm flagging it.
+
+I did not commit and did not edit `.kiro/agents`.

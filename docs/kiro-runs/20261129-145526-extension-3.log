@@ -1,0 +1,68 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls extension extension/lib extension/icons 2>&1; cat extension/lib/config.js extension/lib/config.d.ts extension/lib/urls.js extension/lib/cac...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat extension/lib/popup-model.js | head -60; cat extension/lib/popup-model.d.ts; sed -n 1,40p tests/extension-cache.test.ts; cat scripts/qa/mo...
+[tool] status: Completed
+[tool] Creating make-extension-icons.mjs
+[tool] Creating manifest.json
+[tool] Creating extension-manifest.test.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating extension-scan.test.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && node scripts/make-extension-icons.mjs && ls -la extension/icons && pnpm vitest run tests/extension-scan.test.ts tests/extension-manifest.test....
+[tool] status: Completed
+[tool] status: Completed
+Both fail as expected (scan.js and background.js are missing). Now the implementation.
+[tool] status: Failed
+
+[tool] Creating background.js
+[tool] Creating scan.d.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/extension-scan.test.ts tests/extension-manifest.test.ts 2>&1 | tail -40; pnpm typecheck 2>&1 | tail -20
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+The scan.js write failed (missing path). Retrying.
+[tool] Creating scan.js
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/extension-scan.test.ts tests/extension-manifest.test.ts 2>&1 | tail -40
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | tail -15; pnpm typecheck 2>&1 | tail -10; pnpm secret-scan 2>&1 | tail -8
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/ship-polish-docs.test.ts 2>&1 | grep -B3 -A12 "FAIL" | head -50; ls docs/kiro-runs/*.log docs/kiro-runs/*.md 2>/dev/null...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/fast-check in 39 test files/fast-check in 40 test files/; s/| 60 files in `docs\/kiro-runs\/`/| 61 files in `docs\/kiro-runs\/`/' RE...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/^- \[ \] 3\. Worker, manifest and icons\./- [x] 3. Worker, manifest and icons./' .kiro/specs/extension/tasks.md && grep -n "^- \[.\]...
+[tool] status: Completed
+[tool] Editing KIRO_USAGE.md
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "Test Files|Tests "; pnpm typecheck 2>&1 | tail -3; sed -n 155,158p KIRO_USAGE.md | cut -c1-60
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -c '`extension` task 3' KIRO_USAGE.md; pnpm test 2>&1 | grep -E "Test Files|Tests "
+[tool] status: Completed
+Task 3 of the extension spec is done. `pnpm test` (74 files, 1567 tests) and `pnpm typecheck` both pass.
+
+`pnpm secret-scan` still fails with 4 findings. All 4 are in the resurrection task 2 transcript (`docs/kiro-runs/20261129-143404-resurrection-2.log` and `docs/kiro-runs/rec/resurrection-2.typescript`), none in task 3 files. I left them alone.
+
+I started on the manifest and icons before the tests. The manifest test and the scan test did fail first, on the missing `background.js` and `scan.js`, but the order isn't strictly test-first.
+
+**What I added**
+- `extension/lib/scan.js` and `scan.d.ts` hold the worker logic. The pieces are `runLens`, `validateResponse` and `createMessageHandler`.
+  - **No activity on load:** importing the module makes no chrome calls, no requests and registers no listeners.
+  - **Messages:** the handler answers only `{ type: "scan", tabId }` from the extension's own pages. A message from a tab, another extension id, or with a bad `tabId` gets no answer and starts no work.
+  - **Request:** one `POST` to `LYCHGATE_ORIGIN/api/check`, with only the `content-type` header, no credentials, no referrer, no cache, and a 60 s timeout. It sends only the cache misses, or nothing when every link is cached or the page has no eligible link.
+  - **Failures:** a 429, a network failure, a timeout, a bad response body and a page that can't be read each give a plain sentence and never reach the page. A malformed response is rejected without touching the DOM.
+  - **State:** it is stored under `lens:<tabId>`, holds no page URL, and lists at most 100 dead links.
+- `extension/background.js` registers `runtime.onMessage` and nothing else.
+- `extension/manifest.json` follows R8.1 to R8.4.
+- `scripts/make-extension-icons.mjs` draws the gate-and-lantern icon with Node built-ins. The four icons are committed in `extension/icons/`.
+- `tests/extension-scan.test.ts` and `tests/extension-manifest.test.ts` cover all of the above.
+
+**Bookkeeping**
+- Task 3 is ticked in `tasks.md`.
+- `KIRO_USAGE.md` has the dated line for `scripts/kiro/run-task.sh extension 3`.
+- I raised the scorecard counts in `README.md` and `KIRO_USAGE.md` to 40 property-test files and 61 transcripts. The new fast-check test file and this run's transcript made the old counts wrong, and `tests/ship-polish-docs.test.ts` checks them.
+
+I did not touch `.kiro/agents` and did not commit.
