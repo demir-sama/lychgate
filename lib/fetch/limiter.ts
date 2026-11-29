@@ -1,101 +1,111 @@
-/** Small promise semaphore. */
+/** Counting semaphore. Waiters are released in arrival order. */
 export class Semaphore {
   private active = 0;
-  private queue: Array<() => void> = [];
+  private readonly waiters: Array<() => void> = [];
+
   constructor(readonly max: number) {
     if (!(max >= 1)) throw new Error("semaphore max must be >= 1");
   }
+
   get running() {
     return this.active;
   }
+
   get waiting() {
-    return this.queue.length;
+    return this.waiters.length;
   }
+
   async acquire(): Promise<() => void> {
-    if (this.active < this.max) {
-      this.active++;
-      return this.releaser();
-    }
-    await new Promise<void>((resolve) => this.queue.push(resolve));
+    if (this.active >= this.max) await new Promise<void>((wake) => this.waiters.push(wake));
     this.active++;
-    return this.releaser();
+    return this.makeRelease();
   }
-  private releaser() {
-    let released = false;
+
+  private makeRelease() {
+    let done = false;
     return () => {
-      if (released) return;
-      released = true;
+      if (done) return;
+      done = true;
       this.active--;
-      const next = this.queue.shift();
-      if (next) next();
+      this.waiters.shift()?.();
     };
   }
-  async run<T>(fn: () => Promise<T>): Promise<T> {
+
+  async run<T>(task: () => Promise<T>): Promise<T> {
     const release = await this.acquire();
     try {
-      return await fn();
+      return await task();
     } finally {
       release();
     }
   }
 }
 
-const sleep = (ms: number, signal?: AbortSignal) =>
-  new Promise<void>((resolve) => {
+/** Wait `ms` milliseconds, or less if `signal` aborts. */
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise<void>((resolve) => {
     if (ms <= 0 || signal?.aborted) return resolve();
-    const t = setTimeout(done, ms);
-    function done() {
-      clearTimeout(t);
-      signal?.removeEventListener("abort", done);
+    const finish = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", finish);
       resolve();
-    }
-    signal?.addEventListener("abort", done, { once: true });
+    };
+    const timer = setTimeout(finish, ms);
+    signal?.addEventListener("abort", finish, { once: true });
   });
+}
+
+function hostKey(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return "invalid";
+  }
+}
 
 /**
- * Global concurrency cap plus a per-host cap (default 8 per host, spec requirement).
- * `cool(host, ms)` pauses new requests to a host that answered 429/503.
+ * Per-host cap (8 by default) inside a global cap (24 by default). A host that answered 429 or 503 can be
+ * put on a cooldown with `cool`, and new requests to it wait until the cooldown ends.
  */
 export class HostLimiter {
-  private hosts = new Map<string, Semaphore>();
-  private cooldown = new Map<string, number>();
-  private global: Semaphore;
+  private readonly perHostGates = new Map<string, Semaphore>();
+  private readonly pausedUntil = new Map<string, number>();
+  private readonly overall: Semaphore;
+
   constructor(
     readonly perHost = 8,
     globalMax = 24,
   ) {
-    this.global = new Semaphore(globalMax);
+    this.overall = new Semaphore(globalMax);
   }
-  private forHost(host: string) {
-    let s = this.hosts.get(host);
-    if (!s) {
-      s = new Semaphore(this.perHost);
-      this.hosts.set(host, s);
+
+  private gate(host: string): Semaphore {
+    let gate = this.perHostGates.get(host);
+    if (!gate) {
+      gate = new Semaphore(this.perHost);
+      this.perHostGates.set(host, gate);
     }
-    return s;
+    return gate;
   }
+
   activeFor(host: string) {
-    return this.hosts.get(host)?.running ?? 0;
+    return this.perHostGates.get(host)?.running ?? 0;
   }
-  private hostOf(url: string) {
-    try {
-      return new URL(url).hostname.toLowerCase();
-    } catch {
-      return "invalid";
-    }
-  }
-  /** Hold new requests to this URL's host for `ms` (extends, never shortens, an existing pause). */
+
+  /** Pause new requests to this URL's host for `ms`. A later call can lengthen a pause and never shortens it. */
   cool(url: string, ms: number, now = Date.now()) {
-    const host = this.hostOf(url);
-    this.cooldown.set(host, Math.max(this.cooldown.get(host) ?? 0, now + ms));
+    const host = hostKey(url);
+    this.pausedUntil.set(host, Math.max(this.pausedUntil.get(host) ?? 0, now + ms));
   }
+
   cooledUntil(url: string) {
-    return this.cooldown.get(this.hostOf(url)) ?? 0;
+    return this.pausedUntil.get(hostKey(url)) ?? 0;
   }
-  async run<T>(url: string, fn: () => Promise<T>, signal?: AbortSignal): Promise<T> {
-    const host = this.hostOf(url);
-    const until = this.cooldown.get(host) ?? 0;
-    if (until > Date.now()) await sleep(until - Date.now(), signal);
-    return this.forHost(host).run(() => this.global.run(fn));
+
+  async run<T>(url: string, task: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+    const host = hostKey(url);
+    const wait = (this.pausedUntil.get(host) ?? 0) - Date.now();
+    if (wait > 0) await pause(wait, signal);
+    return this.gate(host).run(() => this.overall.run(task));
   }
 }
