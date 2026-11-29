@@ -13,6 +13,10 @@ export type MirrorOk = {
   truncated: boolean;
   snapshotUrl: string;
   snapshotDate: string;
+  /** "nearest" when the archive served another capture than the one asked for; then `requestedDate` and `servedNote` are set. */
+  served?: "exact" | "nearest";
+  requestedDate?: string;
+  servedNote?: string | null;
   original: string;
   path: string;
   html: string;

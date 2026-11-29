@@ -17,6 +17,9 @@ export type SnapshotPage = {
   ok: true;
   html: string;
   snapshotTimestamp: string;
+  /** The timestamp that was asked for. `served` is "exact" when it equals `snapshotTimestamp`, else "nearest". */
+  requestedTimestamp?: string;
+  served?: "exact" | "nearest";
   original: string;
   snapshotUrl: string;
   truncated: boolean;
@@ -158,6 +161,8 @@ export async function fetchSnapshotPage(url: string, timestamp: string, deps: Mi
       ok: true,
       html: res.body ?? "",
       snapshotTimestamp,
+      requestedTimestamp: v.timestamp,
+      served: snapshotTimestamp === v.timestamp ? "exact" : "nearest",
       original,
       snapshotUrl: viewableSnapshotUrl(snapshotTimestamp, original),
       truncated: res.truncated === true,
