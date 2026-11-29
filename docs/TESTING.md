@@ -1,0 +1,61 @@
+# Testing notes for judges
+
+A path through Lychgate that takes about two minutes. This file lists dead links on purpose, so the dogfood workflow skips it.
+
+## Before you start
+
+Open https://lychgate-taupe.vercel.app. You need no account and no token. The GitHub, Website and Markdown tabs all work without one. Only "Open a pull request" asks for a token, and you can stop before that step.
+
+## 1. The lost web preset
+
+Press "the lost web" under the form, then "Open the gate". The preset cites nine links as of 2012-06-01. Expect these:
+
+| Link | Expected spirit | Why |
+| --- | --- | --- |
+| https://vine.co/ | Ghost | The page answers 200 but only says Vine is archived. The sentence appears as "Its last words". |
+| https://plus.google.com/ | Drifted | It answers, but forwards to a different site. |
+| https://www.google.com/reader/ | Tombstone or Drifted | The service is gone; the verdict depends on where the address leads today. |
+| http://www.geocities.com/SiliconValley/Lakes/ | Tombstone | The host no longer serves the page. |
+
+The live web changes, so a verdict may differ from this table. The reason on each grave is the evidence; read it before you decide the table is wrong. When the scan ends, one line counts how many broken links have a way back.
+
+## 2. Paste Markdown
+
+Open the Markdown tab, paste a few links, one per line, and set "Links cited on" to a past date. Each grave shows the Wayback snapshot closest before that date.
+
+## 3. Scan demir-sama/lychgate
+
+Open the GitHub repo tab and enter `demir-sama/lychgate`. Cite dates come from git history. No token is used for scans.
+
+## 4. The séance and a living replacement
+
+Focus a grave and press `s`, or use its button. The séance shows the last good copy beside today's evidence and the exact lines the patch will change. Press "Look for a living replacement" to see a verified address, or "No living replacement found". Then choose per link: Wayback snapshot, living replacement or keep as is.
+
+## 5. Open a pull request without a token
+
+After a GitHub repo scan with at least one change, press "Open a pull request" in "Leave with the fix". The dialog says: "The token passes through the Lychgate server for this one request and is not stored." At the bottom it says: "Without a token, the downloads and the PR description stay as they are." Press Cancel. The downloads (patched Markdown, unified diff, PR description) work with no token. A real result is at https://github.com/demir-sama/awesome-css/pull/2.
+
+## 6. The GitHub Action
+
+`action.yml` and `.github/workflows/lychgate.yml` run Lychgate on this repository's own Markdown. The usage example is in the README under "GitHub Action".
+
+## 7. The MCP tools
+
+Run `pnpm mcp:build`, then point an MCP client at `packages/lychgate-mcp/dist/index.js`. `.kiro/settings/mcp.json` already does this for Kiro. The tools are `scan_links`, `classify_url`, `find_snapshot`, `check_drift` and `suggest_replacement`.
+
+## 8. Keyboard
+
+`/` focuses the input. `j` and `k` walk the graves. `Enter` opens the evidence. `s` opens the séance. `Esc` closes. The skip link at the top of the page is the first tab stop.
+
+## 9. Daylight and sound
+
+"Daylight mode" in the top bar gives high contrast and no motion. "Sound" is off by default; turning it on plays a chime, a bell or a wail per spirit.
+
+## 10. A phone-sized window
+
+Resize the window to 390 px wide, scan four or more links and open a séance. The page must not scroll sideways and the close button must be visible. The scripted check is `BASE_URL=https://lychgate-taupe.vercel.app CHROME_PATH=/path/to/chrome node scripts/qa/mobile-390.mjs`. For the suite, run `pnpm test` and `pnpm typecheck`.
+
+## Checks that need the owner
+
+- The `rate_limits` table must exist in the database before the shared limiter is active (SQL in the README).
+- A deploy is needed before the live site shows the latest changes.

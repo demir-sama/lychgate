@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { validateSiteInput } from "@/lib/scan/validate";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LinkClass } from "@/lib/classify/classify";
 import { fixPreview, scanFixTarget } from "@/lib/fix/panel";
@@ -51,6 +52,7 @@ export default function Scanner() {
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const [siteError, setSiteError] = useState("");
   const [warnings, setWarnings] = useState<string[]>([]);
   const [source, setSource] = useState("");
   const [total, setTotal] = useState(0);
@@ -167,6 +169,17 @@ export default function Scanner() {
 
   async function scan(e: React.FormEvent) {
     e.preventDefault();
+    let siteUrl = site;
+    if (mode === "site") {
+      const check = validateSiteInput(site);
+      if (!check.ok) {
+        setSiteError(check.message);
+        inputRef.current?.focus();
+        return;
+      }
+      siteUrl = check.url;
+      setSiteError("");
+    }
     abortRef.current?.abort();
     const ac = new AbortController();
     abortRef.current = ac;
@@ -193,7 +206,7 @@ export default function Scanner() {
     setStatus("Opening the gate…");
     cue("open", true);
     const body =
-      mode === "github" ? { kind: "github", repo } : mode === "site" ? { kind: "site", url: site, sitemap, citeDate } : { kind: "markdown", text: md, citeDate };
+      mode === "github" ? { kind: "github", repo } : mode === "site" ? { kind: "site", url: siteUrl, sitemap, citeDate } : { kind: "markdown", text: md, citeDate };
     try {
       const res = await fetch("/api/scan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: ac.signal });
       if (!res.ok || !res.body) {
@@ -488,10 +501,16 @@ export default function Scanner() {
             {mode === "site" && (
               <>
                 <label htmlFor="site">Page or sitemap URL</label>
-                <input ref={inputRef} id="site" type="url" value={site} onChange={(e) => {
+                <input ref={inputRef} id="site" type="text" inputMode="url" value={site} onChange={(e) => {
                     setSite(e.target.value);
+                    setSiteError("");
                     setPresetId(null);
-                  }} placeholder="https://example.com/blog/post" required autoComplete="url" spellCheck={false} />
+                  }} placeholder="https://example.com/blog/post" autoComplete="url" spellCheck={false} aria-invalid={siteError ? "true" : undefined} aria-describedby={siteError ? "site-error" : undefined} />
+                {siteError && (
+                  <p id="site-error" className="error" role="alert">
+                    {siteError}
+                  </p>
+                )}
                 <label className="check">
                   <input type="checkbox" checked={sitemap} onChange={(e) => setSitemap(e.target.checked)} /> Also read /sitemap.xml (up to 12 pages)
                 </label>
