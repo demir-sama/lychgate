@@ -19,6 +19,7 @@ export function mirrorFromPage(page: SnapshotPage): BuildOk | BuildFail {
       blocks: x.blocks,
       words: x.words,
       truncated: page.truncated,
+      ...(x.shortened ? { shortened: true } : {}),
       snapshotTimestamp: page.snapshotTimestamp,
       original: page.original,
       snapshotUrl: page.snapshotUrl,

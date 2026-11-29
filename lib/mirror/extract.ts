@@ -287,7 +287,7 @@ export function pickRoot(tree: Node): Node {
   return chosen;
 }
 
-type Ctx = { original: string; ts: string; blocks: number; images: number };
+type Ctx = { original: string; ts: string; blocks: number; images: number; cut: boolean };
 const full = (ctx: Ctx) => ctx.blocks >= LIMITS.blocks;
 
 /** Collapses whitespace across inline boundaries, drops empty nodes, trims the edges. */
@@ -407,16 +407,26 @@ function preText(node: Node): string {
   return t.replace(/\s+$/, "").slice(0, LIMITS.code);
 }
 
-function tableOf(node: Node): Extract<Block, { t: "table" }> | null {
+function tableOf(node: Node, ctx: Ctx): Extract<Block, { t: "table" }> | null {
   const rows: string[][] = [];
   let header = false;
   const collect = (n: Node) => {
     for (const c of n.children) {
-      if (typeof c === "string" || rows.length >= LIMITS.rows) continue;
+      if (typeof c === "string") continue;
+      if (rows.length >= LIMITS.rows) {
+        if (c.name === "tr") ctx.cut = true;
+        continue;
+      }
       if (c.name === "tr") {
-        const cells = c.children.filter((x): x is Node => typeof x !== "string" && (x.name === "td" || x.name === "th")).slice(0, LIMITS.cells);
+        const all = c.children.filter((x): x is Node => typeof x !== "string" && (x.name === "td" || x.name === "th"));
+        const cells = all.slice(0, LIMITS.cells);
+        if (all.length > cells.length) ctx.cut = true;
         if (cells.length === 0) continue;
-        const texts = cells.map((x) => collapse(rawText(x)).slice(0, LIMITS.cell));
+        const texts = cells.map((x) => {
+          const t = collapse(rawText(x));
+          if (t.length > LIMITS.cell) ctx.cut = true;
+          return t.slice(0, LIMITS.cell);
+        });
         if (texts.every((t) => t === "")) continue;
         if (rows.length === 0 && cells.some((x) => x.name === "th")) header = true;
         rows.push(texts);
@@ -425,6 +435,38 @@ function tableOf(node: Node): Extract<Block, { t: "table" }> | null {
   };
   collect(node);
   return rows.length > 0 ? { t: "table", rows, header } : null;
+}
+
+/** The rows of a table, looking through thead, tbody and tfoot. Nested tables stay inside their cell. */
+function rowsOf(table: Node): Node[] {
+  const rows: Node[] = [];
+  for (const c of table.children) {
+    if (typeof c === "string") continue;
+    if (c.name === "tr") rows.push(c);
+    else if (c.name === "thead" || c.name === "tbody" || c.name === "tfoot") rows.push(...rowsOf(c));
+  }
+  return rows;
+}
+
+const cellsOf = (row: Node): Node[] => row.children.filter((x): x is Node => typeof x !== "string" && (x.name === "td" || x.name === "th"));
+
+/**
+ * An old-web layout table: no header cells, at most one non-empty cell per row, and a cell with more
+ * text than a data cell may hold. It is read as page content, not drawn as a table.
+ */
+export function isLayoutTable(table: Node): boolean {
+  let long = false;
+  for (const row of rowsOf(table)) {
+    let filled = 0;
+    for (const cell of cellsOf(row)) {
+      if (cell.name === "th") return false;
+      const n = textLength(cell);
+      if (n > 0) filled++;
+      if (n > LIMITS.cell) long = true;
+    }
+    if (filled > 1) return false;
+  }
+  return long;
 }
 
 function listOf(node: Node, ctx: Ctx, level: number): Block | null {
@@ -452,15 +494,37 @@ function listOf(node: Node, ctx: Ctx, level: number): Block | null {
   return { t: "list", ordered: node.name === "ol", items };
 }
 
+/** Old pages end a paragraph with two line breaks in a row: split there, and drop empty parts. */
+function splitAtDoubleBreak(list: Inline[]): Inline[][] {
+  const parts: Inline[][] = [];
+  let cur: Inline[] = [];
+  const end = () => {
+    while (cur.length > 0 && cur[cur.length - 1]!.t === "br") cur.pop();
+    while (cur.length > 0 && cur[0]!.t === "br") cur.shift();
+    if (cur.length > 0) parts.push(cur);
+    cur = [];
+  };
+  for (let i = 0; i < list.length; i++) {
+    const n = list[i]!;
+    if (n.t === "br" && list[i + 1]?.t === "br") {
+      while (list[i + 1]?.t === "br") i++;
+      end();
+    } else cur.push(n);
+  }
+  end();
+  return parts;
+}
+
 function walkBlocks(node: Node, out: Block[], ctx: Ctx, quoteLevel: number, listLevel: number): void {
   let run: Node = { name: "#run", attrs: {}, children: [] };
   const flush = () => {
     if (run.children.length === 0) return;
     const v = normalize(inlinesOf(run, ctx));
     run = { name: "#run", attrs: {}, children: [] };
-    if (v.length > 0 && !full(ctx)) {
+    for (const part of splitAtDoubleBreak(v)) {
+      if (full(ctx)) break;
       ctx.blocks++;
-      out.push({ t: "p", v });
+      out.push({ t: "p", v: part });
     }
   };
   for (const c of node.children) {
@@ -513,7 +577,11 @@ function walkBlocks(node: Node, out: Block[], ctx: Ctx, quoteLevel: number, list
       }
     } else if (name === "table") {
       flush();
-      const t = tableOf(c);
+      if (isLayoutTable(c)) {
+        for (const row of rowsOf(c)) for (const cell of cellsOf(row)) if (!full(ctx)) walkBlocks(cell, out, ctx, quoteLevel, listLevel);
+        continue;
+      }
+      const t = tableOf(c, ctx);
       if (t) {
         ctx.blocks++;
         out.push(t);
@@ -572,7 +640,7 @@ export function extractReadable(html: string, opts: { original: string; snapshot
     if (typeof html !== "string") return { ...EMPTY, signals: { ...EMPTY.signals } };
     const w = (html as string & { toWellFormed?: () => string }).toWellFormed;
     const parsed = parse(typeof w === "function" ? w.call(html) : html);
-    const ctx: Ctx = { original: opts.original, ts: opts.snapshotTimestamp, blocks: 0, images: 0 };
+    const ctx: Ctx = { original: opts.original, ts: opts.snapshotTimestamp, blocks: 0, images: 0, cut: false };
     const blocks: Block[] = [];
     walkBlocks(pickRoot(parsed.root), blocks, ctx, 0, 0);
 
@@ -590,6 +658,7 @@ export function extractReadable(html: string, opts: { original: string; snapshot
       blocks,
       words: countWords(blocks),
       signals: parsed.signals,
+      ...(ctx.cut || ctx.blocks >= LIMITS.blocks ? { shortened: true } : {}),
     };
   } catch {
     return { ...EMPTY, signals: { ...EMPTY.signals } };

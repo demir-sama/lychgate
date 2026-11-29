@@ -225,7 +225,7 @@ export function renderHtmlPage(mirror: Mirror, opts: RenderOptions = {}): string
       `<header role="note" aria-label="Attribution"><p class="banner">${escapeHtml(banner)}</p>` + `${snapshotAnchor(snapshotLink(mirror))}</header>`;
     const { parts, shortened } = fill(mirror.blocks, budgetOf(mirror, opts), "\n", (b) => htmlBlock(b, ts, 0));
     const notes: string[] = [];
-    if (shortened) notes.push(`<p class="note">${SHORTENED_NOTE}</p>`);
+    if (shortened || mirror.shortened) notes.push(`<p class="note">${SHORTENED_NOTE}</p>`);
     if (mirror.truncated) notes.push(`<p class="note">${TRUNCATED_NOTE}</p>`);
     const body = `<main><article><h1>${escapeHtml(title)}</h1>\n${parts.join("\n")}${parts.length ? "\n" : ""}${notes.join("\n")}</article></main>\n`;
     return shell({ lang: safeLang(mirror.lang), title: `${title} (readable copy)`, headerHtml: header, bodyHtml: body });
@@ -362,7 +362,7 @@ export function renderMarkdown(mirror: Mirror, opts: RenderOptions = {}): string
     const head = [`> ${md(bannerText(ts, mirror.original))}`, link === null ? ">" : `> [${SNAPSHOT_LINK_TEXT}](<${pct(link)}>)`].join("\n");
     const { parts, shortened } = fill(mirror.blocks, budgetOf(mirror, opts), "\n\n", (b) => mdBlock(b, ts, 0));
     const tail: string[] = [];
-    if (shortened) tail.push(md(SHORTENED_NOTE));
+    if (shortened || mirror.shortened) tail.push(md(SHORTENED_NOTE));
     if (mirror.truncated) tail.push(md(TRUNCATED_NOTE));
     return [head, `# ${md(title.replace(/\s+/g, " "))}`, ...parts, ...tail].join("\n\n") + "\n";
   } catch {
