@@ -1,0 +1,36 @@
+[tool] Reading ship-polish-brief.md:1, listing specs
+[tool] status: Completed
+[tool] Reading requirements.md:1-60, design.md:1-70, tasks.md:1-50, requirements.md:1, ratelimit.ts:1, sameorigin.ts:1, sources.ts:1, lychgate.json:1, layout.tsx:1, route.ts:1
+[tool] Running: ls docs/kiro-briefs .kiro/steering .kiro/powers 2>&1; sed -n 140,165p app/globals.css; grep -n "rateLimit\|limiter\|ratelimit" -r app lib --include=*.ts | head -30; grep -n '"scripts"' -A2...
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: ls -a .kiro .kiro/settings; ls ~/.kiro 2>/dev/null | head; grep -rn "neon" -il .kiro docs/kiro-briefs 2>/dev/null | head; ls scripts scripts/qa lib/util lib/db* lib/report* 2>&1 | head -50...
+[tool] status: Completed
+[tool] Running: ls -la .kiro/specs/ship-polish; cat lib/report/store.ts | head -40; sed -n 100,125p lib/fetch/http.ts; sed -n 8,30p lib/fetch/http.ts; cat docs/kiro-briefs/gravekeeper-files.txt; grep -n "...
+[tool] status: Completed
+[tool] Creating requirements.md
+[tool] status: Completed
+[tool] Creating design.md
+[tool] status: Completed
+[tool] Creating tasks.md
+[tool] status: Completed
+I wrote the three spec files in `.kiro/specs/ship-polish/`: `requirements.md`, `design.md` and `tasks.md`. I wrote no product code and edited no agents. I did not commit, and I did not run any tests or tools beyond reading files.
+
+- **`requirements.md`:** R1 to R9 cover one brief item each, and R10 covers process. Each requirement is a testable EARS statement.
+- **`design.md`:** a data-flow sketch, decisions D1 to D21, and per-area design with the test plan for each.
+- **`tasks.md`:** nine test-first tasks, one per `run-task.sh` run, in the brief's order. It ends with a requirement-to-task-to-test map.
+
+Decisions I made where the brief left a choice (all in `design.md`):
+- **Fog fix (D1):** clip only `.fogfield`. Hiding overflow on `html` or `body` would mask later overflow bugs.
+- **Favicon (D2):** a committed `app/favicon.ico`, built by `scripts/make-favicon.mjs` with `node:zlib` only. A test regenerates it and compares bytes.
+- **`/api/scan` origin rule (D11):** refuse a mismatched `Origin` (including `null`) and any `Sec-Fetch-Site` other than `same-origin` or `none`. Requests with neither header stay allowed for Gravekeeper. The check runs before the limiter, so refused requests use no quota.
+- **Website field (D14):** the field becomes `type="text"` with `inputMode="url"` and our own validation. The native URL tooltip is why malformed input showed no message.
+- **Source errors (D16):** `collectSite` records each page failure with its kind, so the server can tell "refused" from "unreadable". The fetch layer is unchanged.
+
+Points the owner should know:
+- **Neon table:** the app never creates `rate_limits`, and the task runs no SQL. Until you run `lib/util/ratelimit.sql` in production, the limiter keeps failing open to memory. The 429s you saw missing will stay missing until then.
+- **Neon power (D10):** `.kiro/powers` does not exist in the repo. Task 3 must say whether it could reach the power, and the scorecard may claim it only if the transcript shows it.
+- **Spec count (D19):** the brief says 9 specs, but the repo will have 8 after this one. The ninth is the spec in the Gravekeeper repo. The scorecard counts from disk, and a test checks it.
+- **Credits (D20):** the scorecard uses the last recorded figure (95.40 of 4,000, 26 Nov) with its date. I did not guess a newer one.
+- **Dogfood workflow (D18):** `docs/TESTING.md` lists dead links on purpose, so task 8 excludes it in `lychgate.yml`. Otherwise the dogfood Action fails every pull request that touches it.
+- **Task 8 hook run (D21):** it runs `pnpm mcp:build` first. If the box's fake-IP DNS proxy blocks real hosts, the transcript shows that and the owner decides what to do.
