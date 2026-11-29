@@ -18,7 +18,7 @@ describe("README (R2.7, R5.11, R9.1)", () => {
     expect(row).toMatch(/a 200 that is only a eulogy for the thing you cited/);
   });
   it("lists the epitaph detector in the status list", () => {
-    const status = readme.split(/^## Status.*$/m)[1]!.split(/^## /m)[0]!;
+    const status = readme.split(/^## (?:Status|What works today).*$/m)[1]!.split(/^## /m)[0]!;
     expect(status).toMatch(/epitaph/i);
   });
   it("states the Fix it order", () => {

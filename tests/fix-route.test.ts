@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const open = vi.fn();
+const neonState = vi.hoisted(() => ({ hits: 1 }));
+vi.mock("@neondatabase/serverless", () => ({ neon: () => async () => [{ hits: neonState.hits }] }));
+
 vi.mock("@/lib/fix/github", async (orig) => ({
   ...(await orig<typeof import("@/lib/fix/github")>()),
   openFixPullRequest: (...a: unknown[]) => open(...a),
@@ -152,5 +155,19 @@ describe("POST /api/fix", () => {
     open.mockResolvedValue(ok);
     const res = await POST(req(good(), { ip: "198.51.100.92" }));
     expect(await res.text()).not.toContain(TOKEN);
+  });
+});
+
+describe("POST /api/fix: shared limiter verdict (R3.9, R3.10)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    neonState.hits = 1;
+  });
+  it("answers 429 with retry-after when the store says refused", async () => {
+    vi.stubEnv("DATABASE_URL", "postgres://user:pw@db.example/neon");
+    neonState.hits = 100000;
+    const res = await POST(req(good(), { ip: "198.51.100.202" }));
+    expect(res.status).toBe(429);
+    expect(Number(res.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
   });
 });

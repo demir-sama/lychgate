@@ -46,7 +46,7 @@ describe("README (R6.2, R6.4)", () => {
     }
   });
   it("mentions both in the status list", () => {
-    const s = readme.split(/^## Status/m)[1]!.split(/^## /m)[0]!;
+    const s = readme.split(/^## (?:Status|What works today)/m)[1]!.split(/^## /m)[0]!;
     expect(s).toMatch(/Fix it/);
     expect(s).toMatch(/GitHub Action/);
   });
