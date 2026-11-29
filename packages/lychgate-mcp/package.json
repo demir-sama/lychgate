@@ -5,8 +5,36 @@
   "license": "MIT",
   "author": "Demir (demir-sama)",
   "type": "module",
-  "bin": { "lychgate-mcp": "dist/index.js" },
-  "files": ["dist", "README.md"],
-  "keywords": ["mcp", "model-context-protocol", "kiro", "links", "wayback"],
-  "engines": { "node": ">=20" }
+  "bin": {
+    "lychgate-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "kiro",
+    "links",
+    "wayback",
+    "dead-links"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/demir-sama/lychgate.git",
+    "directory": "packages/lychgate-mcp"
+  },
+  "homepage": "https://github.com/demir-sama/lychgate/tree/main/packages/lychgate-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/demir-sama/lychgate/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
 }
