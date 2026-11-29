@@ -6,7 +6,7 @@
         "packages/lychgate-mcp/dist/index.js"
       ],
       "disabled": false,
-      "_comment": "Built with `pnpm mcp:build`. Gives Kiro agents scan_links, classify_url, find_snapshot, check_drift and suggest_replacement."
+      "_comment": "Built with `pnpm mcp:build`. Gives Kiro agents scan_links, classify_url, find_snapshot, check_drift, suggest_replacement and resurrect_page (six tools)."
     }
   }
 }
