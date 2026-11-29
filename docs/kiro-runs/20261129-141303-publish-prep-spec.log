@@ -1,0 +1,38 @@
+[tool] Reading publish-prep-brief.md:1, listing epitaph
+[tool] status: Completed
+[tool] Reading requirements.md:1-60, design.md:1-70, tasks.md:1-50
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat action.yml; cat packages/lychgate-mcp/package.json; ls packages/lychgate-mcp action action/dist .github/workflows scripts; cat scripts/act...
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat scripts/secret-scan.mjs; git remote -v; ls tests | grep -i "action\|mcp-pack\|publish"; grep -n "files\|LICENSE\|description\|node24\|bran...
+[tool] status: Completed
+[tool] Running: mkdir -p /workspace/hackathons/kiroween/lychgate/.kiro/specs/publish-prep && cd /workspace/hackathons/kiroween/lychgate/.kiro/specs/publish-prep && cat > requirements.md <<'EOF' # publish-...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate/.kiro/specs/publish-prep && python3 - <<'EOF' p='requirements.md' s=open(p).read() rep=[ ("equal to the root `LICENSE` apart from nothing.","byte...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate/.kiro/specs/publish-prep && python3 - <<'EOF' s=open('requirements.md').read() a="and it shall appear once, as `NODE_AUTH_TOKEN` in the `env` of ...
+[tool] status: Completed
+I wrote the three spec files in `.kiro/specs/publish-prep/`: `requirements.md`, `design.md` and `tasks.md`. I wrote no product code, edited nothing under `.kiro/agents`, and didn't commit.
+
+- **Requirements:** R1 to R10 in EARS form, covering these areas:
+  - `action.yml` readiness.
+  - The bundle-in-step test.
+  - `docs/ACTION.md`.
+  - The dry-run `release.yml`.
+  - The npm package metadata, README and LICENSE.
+  - `scripts/pack-check.mjs`.
+  - The guarded `publish-mcp.yml`.
+  - `docs/PUBLISHING.md`.
+  - The honesty and process rules.
+- **Tasks:** three, following the brief's split, each test-first and run through `run-task.sh`. The file ends with the requirement-to-task-to-test map.
+- **Design:** `design.md` records 13 decisions (D1 to D13). The ones the brief left open or that change its wording:
+  - **Package name (D1):** I kept `lychgate-mcp`. `npm view` returned E404 for both `lychgate-mcp` and `@demir-sama/lychgate-mcp` on 29 Nov 2026. I recorded that as a reading and not a reservation. The scoped fallback is documented with the three edits it needs.
+  - **Action description (D3):** The current `action.yml` description is about 150 characters, over the Marketplace's 125 limit. Task 1 shortens it.
+  - **Bundle path (D2):** The real path is `action/dist/index.js`, not the brief's `dist/index.js`. I kept it.
+  - **Environment guard (D6):** GitHub creates an unprotected environment with no secrets when a workflow names one that doesn't exist. So `publish-mcp.yml` can't rely on `environment: npm-publish` alone. It also needs the `confirm` word, a main-only check, and a step that fails when `NPM_TOKEN` is empty. The owner must keep the token as an environment secret, never a repository secret.
+  - **Provenance permission (D7):** `id-token: write` is allowed on the publish job only, because npm provenance needs it.
+  - **Shared secret rules (D8):** The secret-scan patterns move to `scripts/secret-rules.mjs`, so `pack-check` and `secret-scan` use the same source.
+  - **Pack check and build (D9):** `pack-check` refuses to run without a build, because `packages/lychgate-mcp/dist` is git-ignored.
+  - **Secret references (D13):** `secrets.NPM_TOKEN` appears exactly twice in `publish-mcp.yml`: once in the guard step and once in the publish step.
+
+I didn't view `tests/ci-workflow.test.ts` or `tests/mcp-package.test.ts` in full. D10 relies on how `ci-workflow` reads workflow text, so task 1 should confirm that approach still fits.

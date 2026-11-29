@@ -1,0 +1,50 @@
+[tool] Reading extension-brief.md:1, listing specs
+[tool] status: Completed
+[tool] Reading requirements.md:1-60, design.md:1-70, tasks.md:1-50, route.ts:1, listing app, listing lib
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "^#" .kiro/specs/resurrection/requirements.md | head -40; grep -rn "mirror" --include=*.ts --include=*.tsx -il app lib components | he...
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading types.ts:1, engine.ts:1, analyze.ts:1-80, url.ts:1, ratelimit-store.ts:61, requirements.md:85-109, route.ts:1
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls lib/mirror app/mirror 2>&1 | head -3; tail -30 .kiro/specs/epitaph/design.md; sed -n 60,140p .kiro/specs/epitaph/requirements.md | tail -30...
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 36,60p package.json; cat tsconfig.json; cat vitest.config.mts; ls middleware.ts src 2>&1|head -3; cat next.config.ts; grep -n "mark\|--...
+[tool] status: Completed
+[tool] Creating requirements.md
+[tool] status: Completed
+[tool] Editing requirements.md
+[tool] status: Completed
+Now design.md.
+[tool] Creating design.md
+[tool] status: Completed
+[tool] Editing design.md
+[tool] Editing design.md
+[tool] Creating tasks.md
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing tasks.md
+[tool] status: Completed
+I wrote the three spec files in `.kiro/specs/extension/`: `requirements.md`, `design.md` and `tasks.md`. I wrote no product code and did not touch `.kiro/agents`, the steering files or git. I didn't run any tests, and the 7 tasks have not been run.
+
+- **`requirements.md`:** R1–R12 in EARS, each with a testable claim. They cover `/api/check`, CORS, the check engine, URL filtering, cache and worker, badges, popup, manifest, zip build, privacy docs, the smoke script and process.
+- **`design.md`:** a flow diagram, 18 decisions (D1–D18), the owner steps, a test plan, security notes and assumptions.
+- **`tasks.md`:** 7 test-first tasks, each sized for one `run-task.sh` run, plus the requirement-to-task-to-test map.
+
+The brief had 5 tasks and I made it 7. I split its task 3 into worker, manifest and icons, then content script and popup. I also put documents and static package checks in their own task.
+
+Decisions where the brief was silent:
+- **Popup and scan:** opening the popup (by click or shortcut) starts the scan. The service worker runs the whole flow, so closing the popup doesn't cancel it.
+- **Module layout:** `content.js` can't import modules when injected. All logic lives in `extension/lib/` ES modules and the worker passes it ready-made badge models.
+- **Origin gate:** the route accepts any `chrome-extension://` origin with a 32-character id and refuses a missing `Origin` with 403. That is a courtesy, not authentication. The limiter and SSRF guard do the real protection.
+- **Marks:** restless and sealed links are counted in the popup but not marked in the page.
+- **Mirror button:** `/mirror/` doesn't exist yet. The popup hides "Resurrect a readable copy" behind `MIRROR_AVAILABLE = false`, and the path builder is tested.
+- **Link filtering:** every IP literal is skipped, and links back to the page itself are skipped so the page address never goes out.
+- **Request size:** it checks the first 100 links in one request. Several requests would burn the 3-per-10-minutes limit.
+- **Engine:** `/api/check` calls `analyzeTarget` directly, because the Markdown extractor rewrites URLs.
+- **Language:** the extension is plain JS with a `.d.ts` file next to each module, so `allowJs` stays off.
+
+Things you should know:
+- **Steering conflict:** `product.md` lists "browser extension" as out of scope, and `structure.md` has no `extension/` folder. You need to amend both before task 2. Task 1 is server-only and can run first. I did not edit steering files, per the agent rules.
+- **No DOM unit tests:** adding jsdom would be a new dependency. The content script and popup are covered by static checks, pure model tests and the browser smoke script, which you run yourself. The spec says this openly.
+- **No axe pass:** `axe-core` isn't installed, so contrast comes from palette tests and focus/Escape/name checks in the smoke script.

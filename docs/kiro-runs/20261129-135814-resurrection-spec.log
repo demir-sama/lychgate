@@ -1,0 +1,41 @@
+[tool] Reading resurrection-brief.md:1, listing specs
+[tool] status: Completed
+[tool] Reading requirements.md:1, design.md:1, tasks.md:1
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls lib lib/fetch lib/archive lib/util app app/api app/api/* components components/graveyard packages/lychgate-mcp/src; cat lib/util/sameorigin...
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat lib/fetch/http.ts | head -150; echo ------; cat lib/archive/wayback.ts | head -120; echo -----; cat app/api/replacement/route.ts; echo ---...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 150,260p lib/fetch/http.ts; sed -n 1,60p tests/helpers.ts; sed -n 55,100p lib/util/url.ts; grep -n "snapshot\|props\|export" components...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "count\|readdir\|length\|toBe(" tests/ship-polish-docs.test.ts | head -50; cat app/robots.ts; cat .kiro/settings/mcp.json; sed -n 40,7...
+[tool] status: Completed
+[tool] Creating requirements.md
+[tool] status: Completed
+[tool] Creating design.md
+[tool] status: Completed
+[tool] Editing requirements.md
+[tool] Creating tasks.md
+[tool] status: Completed
+[tool] status: Completed
+I wrote the three spec files in `.kiro/specs/resurrection/` (`requirements.md`, `design.md`, `tasks.md`). I wrote no product code and didn't touch `.kiro/agents` or commit. I haven't run any tests.
+
+- **`requirements.md`:** R1–R10 in EARS. They cover the snapshot fetch, sanitizer, extractor, renderers, unusable snapshots, the two routes, hostile input, the interface, the MCP tool, and process.
+- **`design.md`:** the architecture, 18 recorded decisions (D1–D18), the 40-payload XSS table, and a test plan.
+- **`tasks.md`:** the brief's five tasks, one per run, each test-first, plus the requirement-to-task-to-test map.
+
+Decisions you may want to check:
+
+- **Sanitizer design:** the extractor builds a small closed model of blocks and inlines, and the renderers write HTML and Markdown only from that model. No tag or attribute from the page reaches the output. This avoids the parser-versus-browser mismatches behind mutation XSS.
+- **Redirect allowlist:** `safeFetch` has no host allowlist and `lib/fetch/` is off limits. A transport wrapper refuses any hop that isn't `web.archive.org`, so the inner transport is never called for it.
+- **Global CSP:** the global `img-src 'self' data:` would block the snapshot images, and two policies can only narrow each other. So `next.config.ts` excludes `/mirror/` from the global rule, with a test.
+- **"Never contains `javascript:`":** I read this as no attribute value or link target. Visible text that happens to say "javascript:" is escaped and stays.
+- **2x size bound:** `<` becomes `&lt;`, which is 4x, so the renderer enforces the bound at run time. It stops at a whole block and says "This copy was shortened."
+- **GET page:** it has no same-origin check, so shared links work from other sites. POST keeps the check, and both use the same limiter bucket.
+- **Banner:** the original address is plain text, not a link, because a Zombie's domain may now belong to someone else.
+- **Other additions:** `noindex` plus a `robots.ts` disallow for `/mirror/`, a `mirror-sanitizer-suite` hook, and the date taken from the final URL after Wayback redirects.
+
+Two things to know before running task 1:
+
+- **Scorecard counts:** `tests/ship-polish-docs.test.ts` checks the scorecard counts (specs, hooks, transcripts) against disk. The new spec directory and each run's transcript change them, and `docs/kiro-runs/20261129-135814-resurrection-spec.log` is already on disk. The tasks require each run to update both scorecards, and task 1 starts by bringing the counts up to date.
+- **Legacy encodings:** `safeFetch` decodes UTF-8 only, so legacy-encoded pages can show wrong characters. Fixing that means editing `lib/fetch/`, so I recorded it as a known limit (D18) and left it unfixed.
