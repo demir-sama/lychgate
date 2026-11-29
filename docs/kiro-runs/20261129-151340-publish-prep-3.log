@@ -1,0 +1,43 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat .github/workflows/release.yml && sed -n 1,60p tests/release-workflow.test.ts && cat packages/lychgate-mcp/README.md | head -30 && grep -n ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "kiro-runs\|transcript" tests/ship-polish-docs.test.ts | head -20; sed -n 1,40p tests/ci-workflow.test.ts; cat scripts/kiro/run-task.s...
+[tool] status: Completed
+[tool] Creating publish-workflow.test.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1,60p tests/testing-doc.test.ts; ls tests | grep -i "docs"; sed -n 1,30p docs/TESTING.md; grep -n "npm view" -r docs/*.md packages/lych...
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating publishing-docs.test.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/publish-workflow.test.ts tests/publishing-docs.test.ts 2>&1 | tail -15; ls docs/kiro-runs | grep -cE '\.(log|md)$'; sed ...
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating publish-mcp.yml
+[tool] Creating PUBLISHING.md
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "name:" action.yml | head -2; grep -n "mcp-package\|const.*lychgate-mcp" tests/mcp-package.test.ts | head -3; grep -n "Build\|^## " pa...
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='docs/PUBLISHING.md' s=open(p).read() s=s.replace("- the `npx` snippet in `packages/lychgate-mcp/README.md` (and `.kiro/sett...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='KIRO_USAGE.md' L=open(p).read().split('\n') i=next(k for k,l in enumerate(L) if l.startswith('- 29 Nov 2026: `publish-prep`...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/publishing-docs.test.ts 2>&1 | grep -E "FAIL|Error|expected|received" | head
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='tests/publishing-docs.test.ts' s=open(p).read() s=s.replace(" expect(doc).not.toMatch(/(write|put|paste|add|save)[^.\\n]{0,...
+[tool] status: Completed
+Task 3 of `publish-prep` is done. `pnpm test` (1697 tests), `pnpm typecheck`, `pnpm mcp:build` and `pnpm pack-check` pass, and `git status` shows no change under `action/dist` after `pnpm action:build`. `pnpm secret-scan` still reports the same 4 findings in `docs/kiro-runs/rec/resurrection-2.typescript` and its log. None are in task 3 files.
+
+I wrote the two test files first and saw them fail (15 of 18 failed). Then I added the files below:
+- **`tests/publish-workflow.test.ts`:** covers R8.1 to R8.10.
+- **`tests/publishing-docs.test.ts`:** covers R9.1 to R9.8 and R10.2 to R10.4.
+- **`.github/workflows/publish-mcp.yml`:** the guarded publish workflow. It follows the design skeleton and was not run.
+- **`docs/PUBLISHING.md`:** has the owner steps marked, the two `npm view` readings of 29 Nov 2026 as E404 and not a reservation, the Marketplace search as unverified, the scoped-name fallback and an Undo section.
+
+I linked `docs/PUBLISHING.md` from the root README and the package README. The package README link is an absolute GitHub URL, so it also works on the npm page. It will 404 until this branch is pushed.
+
+I ticked task 3 in `tasks.md` and added the task 3 line to `KIRO_USAGE.md`. I also appended the open owner steps to its "Still not built in Kiro" line. Both scorecards now say 68 transcripts, which is the number of files on disk, this run's log included.
+
+Nothing was published, tagged or released, and I did not run either workflow, edit `.kiro/agents` or commit.
+
+I wrote `tests/publishing-docs.test.ts` to skip "Never …" sentences when it checks for token instructions. Without that, the doc's own "Never put a token in a file" sentence failed the check.
