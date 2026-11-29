@@ -29,14 +29,14 @@ Each grave shows cause of death, evidence, confidence and the Wayback Machine sn
 | IDE | No | Not opened for this project | Everything Kiro wrote came from Kiro CLI. |
 | Web | No | Not used | |
 | Powers | No | None installed; there is no `.kiro/powers` | The task 3 transcript says the Neon power was not consulted, so the rate limiter follows `lib/report/store.ts`. |
-| Specs | Yes | `.kiro/specs/`: 8 here, 1 in the Gravekeeper repo | EARS requirements, design and tasks. The first scanner spec was expanded after the code existed (milestone 1). |
+| Specs | Yes | `.kiro/specs/`: 12 here, 1 in the Gravekeeper repo | EARS requirements, design and tasks. The first scanner spec was expanded after the code existed (milestone 1). |
 | Steering files | Yes | `.kiro/steering/`: 7 files | `responsive.md` was added by Kiro in ship-polish task 1. |
 | Custom agent | Yes | `.kiro/agents/gravedigger.json` | Runs one spec task per headless session through `scripts/kiro/run-task.sh`. `git push`, `git commit`, `curl`, `vercel` and `.env` access are denied, so commits and the deploy were made outside Kiro. |
-| Hooks | Yes | 7 in `.kiro/hooks/lychgate.json`, 2 on the agent | Kiro CLI shows `postToolUse` output to the person, not to the model. |
+| Hooks | Yes | 8 in `.kiro/hooks/lychgate.json`, 2 on the agent | Kiro CLI shows `postToolUse` output to the person, not to the model. |
 | MCP server | Yes | `packages/lychgate-mcp`, used as `@lychgate` and by `dogfood-doc-links` | Built in Kiro CLI (milestone 3). The hook scans Markdown the agent writes. |
-| Property-based tests | Yes | fast-check in 26 test files under `tests/` | Pure logic only. No test depends on the live network. |
+| Property-based tests | Yes | fast-check in 34 test files under `tests/` | Pure logic only. No test depends on the live network. |
 | Kiro Crew app | Yes | [demir-sama/gravekeeper](https://github.com/demir-sama/gravekeeper) | Built and verified in a real Crew gateway. Its design and tasks were written after the build (ship-polish task 7). |
-| Transcripts | Yes | 48 files in `docs/kiro-runs/` | Task commits were made by an AI assistant outside Kiro after the suite passed. |
+| Transcripts | Yes | 58 files in `docs/kiro-runs/` | Task commits were made by an AI assistant outside Kiro after the suite passed. |
 | Credits | Yes | 95.40 of 4,000 (`/usage`, 26 Nov 2026) | Last figure recorded. Later runs are not counted here; the owner updates it at submission. |
 
 Not built in Kiro: milestones 1, 1b and 2 (the original scanner, the haunted UI, sharing, sound), the demo video and the deploy. See [KIRO_USAGE.md](KIRO_USAGE.md).
@@ -53,8 +53,9 @@ Not built in Kiro: milestones 1, 1b and 2 (the original scanner, the haunted UI,
 - Original synthesized sound (Web Audio, off by default): a lantern chime for the living, a distant bell for each tombstone, a falling wail for ghosts
 - "Try the lost web": a preset of world-famous dead links (GeoCities, Google+, Vine, Google Reader…) cited in 2012
 - **A living replacement:** in the séance, ask for a live replacement (a GitHub repo rename, a same-site redirect or the site's own sitemap, verified Living before it is offered), then choose per link: Wayback snapshot, living replacement, or keep as is. The choice drives the patch, diff and PR description
-- **`lychgate-mcp`:** an MCP server (stdio) with `scan_links`, `classify_url`, `find_snapshot`, `check_drift` and `suggest_replacement`, so Kiro or any MCP client can check docs for dead links. Build with `pnpm mcp:build`; `.kiro/settings/mcp.json` already points at it
+- **`lychgate-mcp`:** an MCP server (stdio) with six tools (`scan_links`, `classify_url`, `find_snapshot`, `check_drift`, `suggest_replacement` and `resurrect_page`), so Kiro or any MCP client can check docs for dead links. Build with `pnpm mcp:build`; `.kiro/settings/mcp.json` already points at it
 - Kiro hooks: the gravedigger agent scans every Markdown file it writes through `lychgate-mcp` (`postToolUse`), plus the test suites, `.env` write block, secret scan and spec checklist sync in `.kiro/hooks/lychgate.json`
+- **Resurrection:** for a dead or drifted link with a Wayback snapshot, "Resurrect a readable copy" rebuilds the archived page as a sanitized, attributed page you can open, share, or download as Markdown or HTML (see [Resurrect a readable copy](#resurrect-a-readable-copy))
 - **Fix it:** after a GitHub repo scan, open a pull request that applies the links you chose to resurrect (see [Fix it](#fix-it))
 - **GitHub Action:** check the Markdown of your own repo on every pull request and every week, inside the runner (see [GitHub Action](#github-action))
 - **Epitaphs:** a short page that only announces the end of the thing you cited (for example a farewell on a site's front page) is a Ghost, with the sentence shown as "Its last words". Long articles that merely mention a shutdown are not touched
@@ -65,6 +66,18 @@ Not built in Kiro: milestones 1, 1b and 2 (the original scanner, the haunted UI,
 - **Judge notes:** a two-minute path through the product in [docs/TESTING.md](docs/TESTING.md)
 - **CI:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs typecheck, tests, the secret scan and a build on every pull request and push to `main`
 - **Gravekeeper**, a Kiro Crew app that walks your watched repos weekly with Lychgate: [demir-sama/gravekeeper](https://github.com/demir-sama/gravekeeper)
+
+## Resurrect a readable copy
+
+For a tombstone, ghost or zombie with a Wayback snapshot (and for a drifted link in the séance), "Resurrect a readable copy" fetches the raw archived page from `web.archive.org` only, keeps the readable content (headings, paragraphs, lists, quotes, code, plain tables, links and images) and writes a new page from that. It drops scripts, styles, forms, frames, embeds, navigation, footers, cookie notices, advertising and comments. Images load from the archive and links are checked before they are written.
+
+- **The copy is marked.** It opens with a banner: "Resurrected from the Internet Archive snapshot of <date>. Original address: <url>. This is a readable copy, not the original site." The original address is text, not a link, and the banner links to the snapshot.
+- **Nothing is stored.** A copy exists for one response. Open it at `/mirror/<timestamp>/<address>` or download it as Markdown and HTML.
+- **The copy is `noindex`** (meta tag, `X-Robots-Tag` and `robots.txt`), so it does not compete with the original in search.
+- **Not every snapshot can be rebuilt.** An empty page, a redirect stub or a login wall gets a plain message and the snapshot link instead of a copy.
+- **Legacy encodings are not handled.** The fetch layer reads UTF-8 only, so a page in an older character encoding can show wrong characters.
+- **Fix it does not offer it.** Fix it still chooses between a Wayback snapshot, a living replacement and keeping the link.
+- Routes: `POST /api/mirror` (same-origin, 10 per 10 minutes per IP) and `GET /mirror/<timestamp>/<address>`. The MCP tool `resurrect_page` returns the same copy as Markdown, labelled as untrusted data.
 
 ## Fix it
 
