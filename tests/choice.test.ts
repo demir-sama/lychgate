@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { LinkClass } from "@/lib/classify/classify";
-import { choiceSummary, defaultChoice, reasonText, replacementMap, targetFor, type Choice, type Found } from "@/lib/patch/choice";
+import { basisOf, choiceSummary, defaultChoice, preferredChoice, reasonText, replacementMap, targetFor, type Choice, type Found } from "@/lib/patch/choice";
 import { patchMarkdown } from "@/lib/patch/patch";
 import type { LinkResult } from "@/lib/scan/types";
 
@@ -117,5 +117,59 @@ describe("choiceSummary and reasonText (R5.7)", () => {
     expect(reasonText("github-rename")).toMatch(/GitHub/);
     expect(reasonText("redirect")).toMatch(/redirect/i);
     expect(reasonText("sitemap")).toMatch(/sitemap/i);
+  });
+});
+
+// epitaph R5.1 to R5.5
+describe("preferredChoice (epitaph R5.1 to R5.5)", () => {
+  const foundFor = (r: LinkResult): Found => ({ url: `${r.url}-new`, reason: "github-rename", confidence: 0.9 });
+
+  it("never returns replacement without a found value, and keeps living, drifted, restless and sealed", () => {
+    fc.assert(
+      fc.property(fc.constantFrom(...CLASSES), fc.boolean(), fc.boolean(), (cls, snap, rep) => {
+        const r = mk(1, cls, snap);
+        const found = rep ? foundFor(r) : snap ? null : undefined;
+        const c = preferredChoice(r, found);
+        if (!found) expect(c).not.toBe("replacement");
+        if (["living", "drifted", "restless", "sealed"].includes(cls)) expect(c).toBe("keep");
+        if (["tombstone", "ghost", "zombie"].includes(cls) && !found && snap) expect(c).toBe("snapshot");
+        if (["tombstone", "ghost", "zombie"].includes(cls) && found) expect(c).toBe("replacement");
+      }),
+    );
+  });
+
+  it("ignores a found value that equals the link itself", () => {
+    const r = mk(1, "tombstone", true);
+    expect(preferredChoice(r, { url: r.url, reason: "redirect", confidence: 1 })).toBe("snapshot");
+  });
+
+  it("patches a rename with the live URL and an archive-only link with the snapshot", () => {
+    const a = mk(1, "tombstone", true);
+    const b = mk(2, "tombstone", true);
+    const found: Record<string, Found> = { [a.url]: foundFor(a) };
+    const choices = { [a.url]: preferredChoice(a, found[a.url]), [b.url]: preferredChoice(b, undefined) };
+    const m = replacementMap([a, b], choices, found);
+    expect(m.get(a.url)).toBe(`${a.url}-new`);
+    expect(m.get(b.url)).toBe(b.snapshot!.url);
+  });
+});
+
+describe("basisOf (epitaph R5.6)", () => {
+  const cited = (n: number, before: boolean) => ({ ...mk(n, "tombstone", true), citeDate: "2019-05-01", snapshot: { url: "https://web.archive.org/web/2019/https://x.example/", timestamp: "20190101000000", beforeCite: before } }) as LinkResult;
+
+  it("names the replacement kind", () => {
+    const r = mk(1, "ghost", true);
+    expect(basisOf(r, "replacement", { url: "https://n.example/", reason: "github-rename", confidence: 1 })).toBe("replacement-github-rename");
+    expect(basisOf(r, "replacement", { url: "https://n.example/", reason: "redirect", confidence: 1 })).toBe("replacement-redirect");
+    expect(basisOf(r, "replacement", { url: "https://n.example/", reason: "sitemap", confidence: 1 })).toBe("replacement-sitemap");
+  });
+  it("names the snapshot side of the cite date, and nothing without a cite date", () => {
+    expect(basisOf(cited(1, true), "snapshot", undefined)).toBe("snapshot-before-cite");
+    expect(basisOf(cited(1, false), "snapshot", undefined)).toBe("snapshot-after-cite");
+    expect(basisOf(mk(1, "ghost", true), "snapshot", undefined)).toBeUndefined();
+  });
+  it("has no basis for keep or a missing lookup", () => {
+    expect(basisOf(cited(1, true), "keep", undefined)).toBeUndefined();
+    expect(basisOf(cited(1, true), "replacement", null)).toBeUndefined();
   });
 });
