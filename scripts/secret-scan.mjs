@@ -20,7 +20,7 @@ const RULES = [
   ["ElevenLabs key", /\bsk_[a-f0-9]{48}\b/],
   ["Generic assigned secret", /\b(api[_-]?key|secret|password|passwd|token)\b\s*[:=]\s*['"][A-Za-z0-9_\-+/=]{24,}['"]/i],
 ];
-const ALLOW = [/test-token-not-real/];
+const ALLOW = [/test-token-not-real/, /ZZZ-unique-page-text-ZZZ/];
 
 const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], { encoding: "utf8" })
   .split("\0")

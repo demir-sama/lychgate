@@ -1,0 +1,76 @@
+[tool] Reading listing specs
+[tool] status: Completed
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git status --short | head; ls lib lib/fetch lib/classify tests | head -150; cat .kiro/hooks/lychgate.json; cat lib/classify/html.ts | head -60...
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat tests/ship-polish-docs.test.ts; grep -n "hook" tests/kiro.test.ts | head -60
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1,46p tests/kiro.test.ts; sed -n 95,125p tests/kiro.test.ts; cat tests/helpers.ts | head -60; sed -n 60,100p lib/util/url.ts; (pnpm tes...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (pnpm install --frozen-lockfile 2>&1 | tail -15)
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (pnpm test 2>&1 | tail -40); ls node_modules | grep -i -E "mdast|htmlparser"; cat vitest.config.mts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls docs/kiro-runs | grep -i -E "resurrection|rec$"; ls docs/kiro-briefs 2>/dev/null; ls tests/fixtures; grep -rn "docs/kiro-runs" tests/*.test...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && mkdir -p tests/fixtures/mirror && cd tests/fixtures/mirror && cat > article.html <<'EOF' <!doctype html> <html lang="en-GB"> <head> <meta char...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate/tests/fixtures/mirror && cat > farewell.html <<'EOF' <!doctype html><html lang="en"><head><title>Goodbye</title></head><body><div class="content"...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='tests/mirror-sanitize.test.ts' s=open(p).read() s=s.replace(''' ["entity-decoded", "&#106;avascript:alert(1)".replace("&#...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'PYEOF' p='tests/mirror-sanitize.test.ts' L=open(p).read().split('\n') for i,l in enumerate(L): if l.strip().startswith('return !/...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > tests/mirror-helpers.ts <<'EOF' import { readFileSync } from "node:fs"; import path from "node:path"; import type { Block, Inline } from...
+[tool] status: Completed
+[tool] status: Failed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > tests/mirror-xss.test.ts <<'EOF' import fc from "fast-check"; import { describe, expect, it } from "vitest"; import { extractReadable } ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (pnpm vitest run tests/mirror- 2>&1 | grep -E "FAIL|Error|Test Files|Tests" | head -10)
+[tool] status: Completed
+Failing as expected. Now the code.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && mkdir -p lib/mirror && cat > lib/mirror/model.ts <<'EOF' /** The closed model a mirror is built from (design.md). Only text and validated URLs...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'PYEOF' p='tests/mirror-sanitize.test.ts' s=open(p).read() s=s.replace('"see http\\\\://evil.example and a\\\\@b\\\\.example"','"s...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > /tmp/t.mjs <<'EOF' import { Parser } from "htmlparser2"; const html = `<body>${"<div>".repeat(100_000)}deep words${"</div>".repeat(100_0...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate/node_modules/htmlparser2/dist/esm && grep -n "stack\|openImpliesClose" Parser.js | head -60
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate/node_modules/htmlparser2/ && ls; ls dist; grep -n "stack\b\|stack\.\|openImpliesClose" dist/Parser.js | head -50
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate/node_modules/htmlparser2/ && sed -n 150,420p dist/Parser.js
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate/node_modules/htmlparser2/ && sed -n 1,148p dist/Parser.js | grep -v "^\s*//" | head -150; sed -n 420,640p dist/Parser.js; grep -n "interface Call...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate/node_modules/htmlparser2/ && cat dist/index.d.ts | head -30; grep -n "export" dist/Tokenizer.d.ts | head; grep -n "isInForeignContext" dist/Token...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'PYEOF' p='lib/mirror/extract.ts' s=open(p).read() a=s.index('type Parsed =') b=s.index('/** Pure text of a subtree') new='''type ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm typecheck 2>&1 | tail -20; pnpm vitest run tests/mirror-extract.test.ts --reporter=verbose 2>&1 | grep -E "100,000|1 MiB|5,000"
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'PYEOF' p='tests/mirror-extract.test.ts' s=open(p).read() s=s.replace('expect(inlineText((x.blocks[0] as { v: never }).v)).toBe("a...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'PYEOF' import json p='.kiro/hooks/lychgate.json' s=open(p).read() old=''' "matcher": "^(app/globals\\\\.css|components/.*)$", "...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -l "from [\"']fast-check[\"']" tests/*.test.ts | wc -l; find docs/kiro-runs -maxdepth 1 -type f | wc -l; ls .kiro/specs | wc -l; grep -c ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'PYEOF' for p in ['README.md','KIRO_USAGE.md']: s=open(p).read() for a,b in [('`.kiro/specs/`: 8 here','`.kiro/specs/`: 12 here'),...
+[tool] status: Completed
+Task 1 of the `resurrection` spec is done. `pnpm test` (59 files, 1054 tests), `pnpm typecheck` and `pnpm secret-scan` all pass. I did not touch `.kiro/agents` and did not commit.
+
+**What I added**
+- **`lib/mirror/sanitize.ts`:** the URL checks, the escapers and the limits. `safeHref` and `safeImageSrc` handle schemes hidden by tabs or control characters, credentials and over-long URLs. Archive links unwrap to the original address, and images are rewritten to the archive's `im_` form.
+- **`lib/mirror/model.ts`:** the closed `Inline`, `Block` and `Mirror` types from the design.
+- **`lib/mirror/extract.ts`:** root choice, drops by tag and by whole class/id/role token, tables, lists, `pre`, title, `lang`, and the page signals.
+- **Fixtures:** six files in `tests/fixtures/mirror/`.
+- **Tests:** `tests/mirror-sanitize.test.ts`, `tests/mirror-extract.test.ts` and `tests/mirror-xss.test.ts`. `tests/mirror-xss.test.ts` runs the 40 payloads in five positions (text, `alt`, `href`, `title` attribute and `title` element) plus a fast-check run over generated documents. There is also a shared helper, `tests/mirror-helpers.ts`. I wrote the tests first and saw them fail on the missing modules.
+- **Hook:** `mirror-sanitizer-suite` in `.kiro/hooks/lychgate.json`, with a matcher test in `tests/kiro.test.ts`. It runs `pnpm vitest run tests/mirror-`, so it picks up the test files that later tasks add.
+- **Docs:** I ticked task 1 and added the "Milestone 6: resurrection" section to `KIRO_USAGE.md`, with one dated line saying it was built in Kiro CLI by the gravedigger agent via `scripts/kiro/run-task.sh resurrection 1`.
+
+**Things to know**
+- **Parser change:** htmlparser2's `Parser` took about 9 seconds on 100,000 nested `div`s, because it keeps its element stack with `unshift`. `extract.ts` builds its own bounded tree on htmlparser2's `Tokenizer` instead, and the same page now takes 40 ms. This follows R2.9's rule that depth above 32 is flattened and the text kept. It also means depth-capped markup that isn't balanced can leave close tags matched slightly off. That only affects pages already nested past 32 levels.
+- **Scorecard counts:** both scorecards were already stale before this task, which is why `pnpm test` failed at the start. I set them to the true values: specs 12, hooks 8, property-test files 29 (three of them new), transcripts 53. The transcripts figure includes this run's own log.
+- **Setup:** `node_modules` was missing, so I ran `pnpm install --frozen-lockfile`. No dependencies were added.
+- **Left alone:** `product.md` and `structure.md` under `.kiro/steering/` were already modified before I started. I didn't touch them.

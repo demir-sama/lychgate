@@ -41,7 +41,7 @@ After a GitHub repo scan with at least one change, press "Open a pull request" i
 
 ## 7. The MCP tools
 
-Run `pnpm mcp:build`, then point an MCP client at `packages/lychgate-mcp/dist/index.js`. `.kiro/settings/mcp.json` already does this for Kiro. The tools are `scan_links`, `classify_url`, `find_snapshot`, `check_drift` and `suggest_replacement`.
+Run `pnpm mcp:build`, then point an MCP client at `packages/lychgate-mcp/dist/index.js`. `.kiro/settings/mcp.json` already does this for Kiro. The tools are `scan_links`, `classify_url`, `find_snapshot`, `check_drift`, `suggest_replacement` and `resurrect_page`.
 
 ## 8. Keyboard
 
@@ -54,6 +54,10 @@ Run `pnpm mcp:build`, then point an MCP client at `packages/lychgate-mcp/dist/in
 ## 10. A phone-sized window
 
 Resize the window to 390 px wide, scan four or more links and open a séance. The page must not scroll sideways and the close button must be visible. The scripted check is `BASE_URL=https://lychgate-taupe.vercel.app CHROME_PATH=/path/to/chrome node scripts/qa/mobile-390.mjs`. For the suite, run `pnpm test` and `pnpm typecheck`.
+
+## 11. Resurrect a readable copy
+
+Scan the lost web preset, open the séance of the Vine grave (Ghost) and press "Resurrect a readable copy". The panel says "Rebuilding a readable copy…", then shows the title, the snapshot date, a word count, a link "Open the readable copy", and the buttons "Download as Markdown" and "Download as HTML". Open the copy in the new tab. It starts with a banner: "Resurrected from the Internet Archive snapshot of <date>. Original address: <url>. This is a readable copy, not the original site." The original address is text, there is a link "View the snapshot at the Internet Archive", and no script runs. Both downloads open in a text editor or browser; the Markdown starts with the banner as a quote. A link with no snapshot shows no button, so there is no copy to open. The live web and the archive change, so a page may be refused with a plain message and the snapshot link; that is the expected failure.
 
 ## Checks that need the owner
 

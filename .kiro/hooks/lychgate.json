@@ -63,6 +63,15 @@
       "matcher": "^(app/globals\\.css|components/.*)$",
       "action": { "type": "command", "command": "pnpm vitest run tests/mobile-layout.test.ts" },
       "timeout": 60
+    },
+    {
+      "name": "mirror-sanitizer-suite",
+      "description": "When anything under lib/mirror/ changes, re-run every mirror test file that exists (sanitizer, extractor, payload table, and later the fetch, render and route tests). Security code gets its suite on every save.",
+      "enabled": true,
+      "trigger": "PostFileSave",
+      "matcher": "lib/mirror/.*\\.ts$",
+      "action": { "type": "command", "command": "pnpm vitest run tests/mirror-" },
+      "timeout": 90
     }
   ]
 }

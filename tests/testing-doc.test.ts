@@ -19,6 +19,7 @@ const HEADINGS = [
   "8. Keyboard",
   "9. Daylight and sound",
   "10. A phone-sized window",
+  "11. Resurrect a readable copy",
   "Checks that need the owner",
 ];
 

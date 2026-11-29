@@ -21,9 +21,9 @@ describe("lychgate-mcp over stdio (R4.3)", () => {
     await client?.close();
   });
 
-  it("lists the five tools", async () => {
+  it("lists the six tools", async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["check_drift", "classify_url", "find_snapshot", "scan_links", "suggest_replacement"]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["check_drift", "classify_url", "find_snapshot", "resurrect_page", "scan_links", "suggest_replacement"]);
   });
 
   it("classify_url on a metadata address is Sealed, with text then JSON blocks", async () => {

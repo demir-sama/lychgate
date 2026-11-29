@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import type { Doc, LinkResult } from "@/lib/scan/types";
 import { reasonText, targetFor, type Choice, type Lookup } from "@/lib/patch/choice";
 import { framedSnapshotUrl, patchPreview } from "@/lib/patch/preview";
+import { canResurrectCopy, type MirrorState } from "@/lib/mirror/client";
 import { SpiritIcon } from "./icons";
 import { LastWords } from "./LastWords";
+import { MirrorPanel } from "./MirrorPanel";
 import { RESURRECTABLE, SPIRITS, fmtDate, fmtTs } from "./spirits";
 
 type Props = {
@@ -17,6 +19,7 @@ type Props = {
   onLookup: (url: string) => void;
   onChoice: (url: string, c: Choice) => void;
   onClose: () => void;
+  mirror?: { state: MirrorState; scanning: boolean; onPress: () => void };
 };
 
 /**
@@ -26,7 +29,7 @@ type Props = {
  * stylesheets that carry SRI/crossorigin attributes still load; without scripts the frame
  * cannot act on that origin.
  */
-export function Seance({ r, docs, canPatch, choice, lookup, onLookup, onChoice, onClose }: Props) {
+export function Seance({ r, docs, canPatch, choice, lookup, onLookup, onChoice, onClose, mirror }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [rising, setRising] = useState(false);
@@ -237,6 +240,14 @@ export function Seance({ r, docs, canPatch, choice, lookup, onLookup, onChoice, 
               ))}
             </div>
           )}
+        </section>
+      )}
+
+      {mirror && snap && canResurrectCopy(r.cls, "seance") && (
+        <section className="seance-mirror" aria-label="A readable copy">
+          <p className="pane-tag">A readable copy</p>
+          <MirrorPanel state={mirror.state} snapshotUrl={snap.url} scanning={mirror.scanning} onPress={mirror.onPress} />
+          <p className="hint">Rebuilds the archived page as plain text, headings, lists and images. Nothing is stored.</p>
         </section>
       )}
 
