@@ -40,8 +40,7 @@ describe("commands, paths and links (R9.2, R9.7)", () => {
   it("R9.7 every named workflow and path exists", () => {
     const named = [...doc.matchAll(/(?<![\w/.-])((?:\.github\/workflows|docs|scripts|packages|action|extension)\/[\w./-]*[\w])/g)].map((m) => m[1]!);
     expect(named.length).toBeGreaterThan(3);
-    // Build outputs (dist folders) are not tracked, so a fresh checkout does not have them.
-    for (const p of named.filter((n) => !/(^|\/)dist(\/|$)/.test(n))) expect(existsSync(path.join(root, p)), p).toBe(true);
+    for (const p of named) expect(existsSync(path.join(root, p)), p).toBe(true);
     for (const w of ["release.yml", "publish-mcp.yml"]) expect(doc).toContain(w);
   });
   it("R9.7 every https link is well formed", () => {
