@@ -1,0 +1,49 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat .gitignore | head -30; grep -n '"extension\|secret-scan\|action:build' package.json; sed -n 1,40p scripts/secret-scan.mjs; ls extension ex...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 8,22p package.json; cat scripts/action-build.mjs | head -20; cat extension/lib/config.js | head -20; node -e "console.log(typeof requir...
+[tool] status: Completed
+[tool] Creating extension-zip.test.ts
+[tool] status: Completed
+[tool] Creating extension-zip.mjs
+[tool] Creating extension-zip.d.mts
+[tool] Creating extension-build.mjs
+[tool] Creating extension-build.d.mts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && printf '!/extension/dist/\n' >> .gitignore && sed -i 's|"action:build": "node scripts/action-build.mjs"|"action:build": "node scripts/action-b...
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+Scorecard counts need updating (new property-test file → 42; transcripts will change too). Check the other failure.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "FAIL|Error|expected" | head; ls docs/kiro-runs | wc -l; grep -n "transcriptCount =" -A3 tests/ship-polish-docs.test.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm extension:build && sed -i 's/fast-check in 41 test files/fast-check in 42 test files/; s/| 62 files in `docs\/kiro-runs\/`/| 64 files in ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && find docs/kiro-runs -maxdepth 1 -type f | wc -l; ls -d docs/kiro-runs/*/ 2>/dev/null; pnpm secret-scan 2>&1 | head -8
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/| 64 files in `docs\/kiro-runs\/`/| 63 files in `docs\/kiro-runs\/`/' README.md KIRO_USAGE.md && sed -i 's/^- \[ \] 5\. /- [x] 5. /'...
+[tool] status: Completed
+Task 5 is done. `pnpm test` (1604 tests) and `pnpm typecheck` pass. `pnpm secret-scan` still reports the 4 findings that were already there, all in the resurrection task 2 transcript and its `rec/` typescript. None are in this task's files.
+
+**What I added**
+- **Zip writer:** `scripts/extension-zip.mjs` has `crc32` and `buildZip`. It uses the store method, a fixed 1980-01-01 timestamp, sorted names and no directory entries. It refuses names with `..`, a backslash, a leading `/`, an empty segment or an empty name.
+- **Build script:** `scripts/extension-build.mjs` is wired to `pnpm extension:build`. It builds from the R9.3 whitelist and includes only files that exist. `PRIVACY.md` joins the zip when task 6 writes it.
+- **Typing and ignore rules:** both scripts have `.d.mts` files. `.gitignore` gained `!/extension/dist/`.
+- **Committed zip:** `extension/dist/lychgate-lens-0.1.0.zip`.
+- **Tests:** `tests/extension-zip.test.ts` was written first and covers:
+  - the CRC-32 known answer, and agreement with `zlib.crc32`;
+  - a round trip through an independent reader in the test;
+  - fast-check over generated file sets;
+  - two builds being byte-identical;
+  - the committed zip equalling a fresh build;
+  - the `.gitignore` exception;
+  - `secret-scan` covering `extension/`.
+
+**Other changes**
+- I ticked task 5 in `.kiro/specs/extension/tasks.md`.
+- I added the dated line to the "Milestone 6: extension" section of `KIRO_USAGE.md`. It says the task was built in Kiro CLI by the gravedigger agent via `scripts/kiro/run-task.sh extension 5`.
+- I updated the scorecard counts in `README.md` and `KIRO_USAGE.md` to 42 property-test files and 63 transcripts, because `tests/ship-polish-docs.test.ts` checks them against the disk. The run's own transcript is not in the 63, so the transcript count will be 64 once it lands. That will trip the check until someone updates it.
+
+I did not touch `.kiro/agents` and I did not commit.

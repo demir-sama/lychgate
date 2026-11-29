@@ -296,3 +296,48 @@ describe("bounds (R2.9, R2.10, R3.8)", () => {
     expect(run("")).toMatchObject({ title: "", lang: "en", blocks: [], words: 0 });
   });
 });
+
+describe("old-web layout tables (task 6)", () => {
+  const r = run(fixture("layout-table.html"));
+  const paras = r.blocks.filter((b) => b.t === "p");
+  it("flattens a layout table instead of rendering it as a table", () => {
+    expect(r.blocks.some((b) => b.t === "table")).toBe(false);
+  });
+  it("keeps the whole essay, uncut, split into paragraphs at <br><br>", () => {
+    const text = blocksText(r.blocks);
+    expect(text).toContain("Paragraph 1 of the old essay");
+    expect(text).toContain("Paragraph 15 of the old essay");
+    expect(paras.length).toBeGreaterThanOrEqual(15);
+    for (const p of paras) expect(blocksText([p]).length).toBeLessThan(1000);
+    expect(text.length).toBeGreaterThan(4500);
+    expect(r.shortened).toBeFalsy();
+  });
+  it("drops the empty cells", () => {
+    for (const b of r.blocks) expect(blocksText([b]).trim()).not.toBe("");
+  });
+  it("splits at every block boundary of the cell", () => {
+    const x = run(`<table><tr><td>${"Alpha words go here. ".repeat(40)}<br><br>${"Beta words follow. ".repeat(20)}<div>Gamma block.</div><p>Delta para.</p></td></tr></table>`);
+    expect(x.blocks.map((b) => b.t)).toEqual(["p", "p", "p", "p"]);
+  });
+  it("still renders data tables: header cells, or two non-empty cells per row", () => {
+    const th = run(`<body><table><tr><th>A</th></tr><tr><td>${"long ".repeat(200)}</td></tr></table></body>`);
+    expect(th.blocks.some((b) => b.t === "table")).toBe(true);
+    const two = run(`<body><table><tr><td>k1</td><td>${"v ".repeat(300)}</td></tr><tr><td>k2</td><td>v2</td></tr></table></body>`);
+    expect(two.blocks.some((b) => b.t === "table")).toBe(true);
+    const short = run(`<body><table><tr><td>only one</td></tr></table></body>`);
+    expect(short.blocks.some((b) => b.t === "table")).toBe(true);
+  });
+  it("says so when the block cap cuts", () => {
+    const x = run(`<body>${"<p>word</p>".repeat(LIMITS.blocks + 10)}</body>`);
+    expect(x.shortened).toBe(true);
+  });
+  it("never throws on nested layout tables", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 40 }), (n) => {
+        const html = "<table><tr><td>".repeat(n) + "text ".repeat(200) + "</td></tr></table>".repeat(n);
+        expect(() => run(html)).not.toThrow();
+      }),
+      { numRuns: 20 },
+    );
+  });
+});

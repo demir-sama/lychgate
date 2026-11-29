@@ -26,6 +26,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+      # The Lens zip and its icons are not tracked: this step builds them from text sources.
+      - run: pnpm extension:build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lychgate-lens
+          path: extension/dist/*.zip
+          if-no-files-found: error
       - run: pnpm secret-scan
       # No env block: the build must work without a database connection string.
       - run: pnpm build

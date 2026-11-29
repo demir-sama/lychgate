@@ -21,6 +21,8 @@ export type Mirror = {
   blocks: Block[];
   words: number;
   truncated: boolean;
+  /** True when a cap of the extractor (blocks, table cells or rows) cut content (task 6). */
+  shortened?: boolean;
   snapshotTimestamp: string;
   original: string;
   snapshotUrl: string;
@@ -29,4 +31,4 @@ export type Mirror = {
 /** What the page itself showed, read from the raw snapshot (R3.1, R5). */
 export type Signals = { passwordField: boolean; metaRefresh: boolean; scriptRedirect: boolean };
 
-export type Extracted = { title: string; lang: string; blocks: Block[]; words: number; signals: Signals };
+export type Extracted = { title: string; lang: string; blocks: Block[]; words: number; signals: Signals; shortened?: boolean };

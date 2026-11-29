@@ -1,0 +1,36 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat tests/extension-docs.test.ts | head -80 && cat scripts/qa/mobile-390.mjs | head -60 && tail -40 docs/TESTING.md && grep -n "transcripts\|p...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 80,200p tests/extension-docs.test.ts; sed -n 30,60p tests/ship-polish-docs.test.ts; sed -n 85,110p tests/ship-polish-docs.test.ts; grep...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls -p docs/kiro-runs | grep -v / | wc -l; ls docs/kiro-runs | grep extension; grep -rlE "from [\"']fast-check[\"']" tests | wc -l; grep -n "Ki...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1,25p tests/testing-doc.test.ts; sed -n 60,100p tests/testing-doc.test.ts; sed -n 112,135p KIRO_USAGE.md | cut -c1-200; grep -n "Milest...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 152,175p KIRO_USAGE.md | cut -c1-160; grep -n "^## Kiro Crew" KIRO_USAGE.md; sed -n 1,12p tests/extension-docs.test.ts | head -3; grep ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat >> tests/extension-docs.test.ts <<'EOF' describe("scripts/qa/extension-smoke.mjs (R11.1 to R11.5)", () => { const P = "scripts/qa/extensio...
+[tool] status: Completed
+[tool] Creating extension-smoke.mjs
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' import re p='README.md'; t=open(p).read() marker="- **Gravekeeper**, a Kiro Crew app" entry="- **Graveyard Lens:** a Chrome ...
+[tool] status: Completed
+One suite failed (an MCP stdio test). I'll check which one.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "FAIL|Error|×" | head; ls packages/lychgate-mcp/dist 2>&1 | head -3
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | tail -8
+[tool] status: Completed
+Task 7 is done. `pnpm test` (78 files, 1628 tests) and `pnpm typecheck` pass. `pnpm extension:build` leaves the committed zip unchanged.
+
+- **Flaky test:** the first `pnpm test` run had one failure in an MCP stdio test, and the second run passed. I didn't find the cause.
+- **`pnpm secret-scan` still fails** with 4 findings. They are in the old `docs/kiro-runs/rec/resurrection-2.typescript` transcript, not in any file from this task. I left them alone because they are earlier work.
+- **Smoke script not run:** `scripts/qa/extension-smoke.mjs` has not been run, because there is no Chrome window or network here. It is an owner run. In mock mode it relies on Playwright routing the service worker's request (`PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS=1`), which I could not try.
+- **What I added:**
+  - **Smoke script:** it has mock and `--live` modes, a temporary copy of `extension/` that adds only the fixture origin to `host_permissions`, and a fixture page with the four links. It asserts the request body, the Tombstone and Ghost badges, Tab focus, Escape and unchanged `href`s. It reads the badges through the accessibility tree because their shadow roots are closed.
+  - **Docs:** a "Graveyard Lens" entry in the README list (it says the zip is not on the Chrome Web Store) and section 12 in `docs/TESTING.md`.
+  - **Tests:** new blocks in `tests/extension-docs.test.ts`, which failed before the script and docs existed. `tests/testing-doc.test.ts` gained the new heading in its list of expected headings.
+  - **Bookkeeping:** I ticked task 7 in `tasks.md` and set the transcripts count to 65 in both scorecards.
+- **`KIRO_USAGE.md`:** it has the dated task 7 line, the statement that the smoke script is an owner run and that DOM behaviour has no unit test, and a Transcripts list of every extension log.
+
+I did not touch `.kiro/agents` or commit.

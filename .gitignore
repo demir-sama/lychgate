@@ -9,3 +9,5 @@ coverage/
 next-env.d.ts
 .DS_Store
 !/action/dist/
+extension/icons/*.png
+extension/dist/

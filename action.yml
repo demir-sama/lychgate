@@ -1,5 +1,5 @@
 name: Lychgate link check
-description: Find dead, drifted and hijacked links in the Markdown of a repository, entirely inside the runner. Needs no token and no secret.
+description: Find dead, drifted and hijacked links in a repo's Markdown, inside the runner. No token, no secret.
 author: Demir (demir-sama)
 branding:
   icon: link

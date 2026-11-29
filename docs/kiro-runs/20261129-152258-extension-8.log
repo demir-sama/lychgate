@@ -1,0 +1,51 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git status --short | head; cat .gitignore; ls extension extension/icons extension/dist; cat scripts/extension-build.mjs scripts/make-extension...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1,60p tests/extension-zip.test.ts; sed -n 95,260p tests/extension-zip.test.ts; grep -n "gitignore" -r tests | head; sed -n 45,75p tests...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' import re p='scripts/make-extension-icons.mjs' s=open(p).read() s=s.replace("// Not part of the build: the PNGs are committed....
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='scripts/extension-build.mjs' s=open(p).read() i=s.index("/** Builds the zip and writes") s=s[:i]+'''/** Builds the zip and ...
+[tool] status: Completed
+Now typings, the globalSetup, tests, gitignore, CI and docs.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls scripts/*.d.mts; cat >> scripts/extension-build.d.mts <<'E' export function ensureIcons(): void; export function writeExtensionZip(): strin...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='tests/extension-zip.test.ts' s=open(p).read() s=s.replace('import { collectFiles, buildExtensionZip, zipPath }','import { c...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='tests/extension-icons-src.test.ts' s=open(p).read() i=s.index('describe("a fresh checkout"') s=s[:i]+'''describe("a fresh c...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git rm -q --cached extension/icons/*.png extension/dist/lychgate-lens-0.1.0.zip && python3 - <<'E' p='.github/workflows/ci.yml' s=open(p).read...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' def sub(p,a,b): s=open(p).read(); assert a in s,(p,a); open(p,'w').write(s.replace(a,b,1)) sub('tests/ci-workflow.test.ts','''...
+[tool] status: Completed
+Record the decision in design.md (D19), then run the gate.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='.kiro/specs/extension/design.md' s=open(p).read() a="| D18 |" i=s.index(a); j=s.index("\n",i) s=s[:j+1]+"| D19 | Binary fil...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > scripts/make-extension-icons.d.mts <<'E' export const SIZES: number[]; export function encodePng(width: number, height: number, rgba: Bu...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' def sub(p,a,b,n=1): s=open(p).read(); assert a in s,(p,a); open(p,'w').write(s.replace(a,b,n)) sub('tests/extension-icons-src....
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "open box" -B12 tests/extension-docs.test.ts | grep -n "7\|toBe"
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "toBe(7)\|7)" tests/extension-docs.test.ts; grep -n "open box" -A8 tests/extension-docs.test.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i '204s/toBe(7)/toBe(8)/' tests/extension-docs.test.ts && pnpm typecheck 2>&1 | tail -2; pnpm test 2>&1 | grep -E "×|Tests |Test Files";...
+[tool] status: Completed
+Task 8 is done. `pnpm test` (1715 tests) and `pnpm typecheck` pass, and `pnpm secret-scan` is clean. I did not commit or edit `.kiro/agents`.
+
+- **Icons as text:** the four icons are now base64 text in `extension/icons-src.json`. `scripts/make-extension-icons.mjs` writes that file, and `tests/extension-icons-src.test.ts` checks it. The test confirms the PNG signature, the width and height in the IHDR chunk, and that the bytes equal what the script draws.
+- **Fresh checkout:** `scripts/extension-build.mjs` writes `extension/icons/icon-<n>.png` from that text before it zips. It has two new exports, `ensureIcons` and `writeExtensionZip`. A Vitest `globalSetup` (`tests/setup/extension-assets.ts`) does the same and builds the zip, so `pnpm test` works without the PNGs or `extension/dist/`. A test deletes both and rebuilds them from text alone.
+- **Untracked:** `.gitignore` now ignores `extension/icons/*.png` and `extension/dist/`, and I ran `git rm --cached` on the four PNGs and the zip. The `!/extension/dist/` exception is gone.
+- **CI:** `ci.yml` runs `pnpm extension:build` after `pnpm test`, then uploads `extension/dist/*.zip` as the artifact `lychgate-lens` with `actions/upload-artifact@v4`.
+- **Docs:** `extension/README.md`, `docs/TESTING.md` and `docs/PUBLISHING.md` say the zip comes from the CI artifact or from `pnpm extension:build`. I added design decision D19, ticked task 8 and added the dated line to `KIRO_USAGE.md`. Both scorecards now say 70 transcripts, and the transcript list names the task 8 log.
+
+I changed four existing tests, none of them weakened. Each checked something this task deliberately changed:
+- **Committed-zip test:** `tests/extension-zip.test.ts` now compares the zip the build writes with a fresh build, since there is no committed zip.
+- **`.gitignore` test:** the same file now expects the ignore lines in place of the old exception.
+- **CI run-step list:** `tests/ci-workflow.test.ts` now lists `pnpm extension:build` among the run steps.
+- **Tick count:** `tests/extension-docs.test.ts` now expects 8 ticked tasks instead of 7.
+
+`pnpm extension:build` rebuilds the zip, but it is now untracked, so `git status` no longer shows it. The "zip unchanged" check from task 7 is covered by the byte-equality test instead.
+
+The new files (`extension/icons-src.json`, `scripts/make-extension-icons.d.mts`, `tests/extension-icons-src.test.ts`, `tests/setup/`) are untracked, so you need to add them before committing. The icons test counts them as present, so it passes either way.

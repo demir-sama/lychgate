@@ -63,8 +63,8 @@ describe("KIRO_USAGE.md milestone 6 (R10.2)", () => {
     expect(section).toMatch(/^### Reviewed and changed outside Kiro$/m);
     expect(section).toMatch(/^### Still not built in Kiro$/m);
   });
-  it("names every task 1 to 5 and the owner-side line", () => {
-    for (let i = 1; i <= 5; i++) expect(section, `task ${i}`).toMatch(new RegExp(`\`resurrection\` task ${i} `));
+  it("names every task 1 to 6 and the owner-side line", () => {
+    for (let i = 1; i <= 6; i++) expect(section, `task ${i}`).toMatch(new RegExp(`\`resurrection\` task ${i} `));
     expect(section).toMatch(/owner's assistant/);
     expect(section).toMatch(/None recorded yet/);
     expect(section).toMatch(/haunted UI/);
@@ -78,9 +78,9 @@ describe("KIRO_USAGE.md milestone 6 (R10.2)", () => {
 });
 
 describe("every resurrection task is ticked (R10.4)", () => {
-  it("ticks tasks 1 to 5", () => {
+  it("ticks tasks 1 to 6", () => {
     const tasks = read(".kiro/specs/resurrection/tasks.md");
-    for (let i = 1; i <= 5; i++) expect(tasks, `task ${i}`).toMatch(new RegExp(`^- \\[x\\] ${i}\\. `, "m"));
+    for (let i = 1; i <= 6; i++) expect(tasks, `task ${i}`).toMatch(new RegExp(`^- \\[x\\] ${i}\\. `, "m"));
     expect(tasks).not.toMatch(/^- \[ \] /m);
   });
 });

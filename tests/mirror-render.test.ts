@@ -246,3 +246,24 @@ describe("renderNoticePage (R6.11)", () => {
     expect(none).not.toContain("<a ");
   });
 });
+
+describe("old-web layout pages (task 6)", () => {
+  const x = extractReadable(fixture("layout-table.html"), { original, snapshotTimestamp: ts });
+  const m = mk(x.blocks, { title: x.title, shortened: x.shortened });
+  const input = fixture("layout-table.html");
+  it("writes the essay as paragraphs, not a table, in HTML and Markdown", () => {
+    const html = renderHtmlPage(m, { inputLength: input.length });
+    expect(html).not.toContain("<table");
+    expect(html).toContain("Paragraph 15 of the old essay");
+    expect((html.match(/<p>/g) ?? []).length).toBeGreaterThanOrEqual(15);
+    expect(html).not.toContain(SHORTENED_NOTE);
+    const md = renderMarkdown(m, { inputLength: input.length });
+    expect(md).toContain("Paragraph 15 of the old essay");
+    expect(md).not.toMatch(/^\|/m);
+  });
+  it("says the copy is shortened when the extractor cut", () => {
+    const cut = mk(x.blocks, { shortened: true });
+    expect(renderHtmlPage(cut, { inputLength: input.length })).toContain(SHORTENED_NOTE);
+    expect(renderMarkdown(cut, { inputLength: input.length })).toContain(SHORTENED_NOTE.replace(".", "\\."));
+  });
+});

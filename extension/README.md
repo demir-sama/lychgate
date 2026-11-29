@@ -1,0 +1,28 @@
+# Lychgate Graveyard Lens
+
+A Chrome (Manifest V3) extension. Click it on any web page and it marks the dead links on that page (Tombstone, Ghost, Zombie, Drifted), with how each one died and a Wayback snapshot when there is one.
+
+The Lens is not published to the Chrome Web Store. The zip is not tracked in git: it is a build output. Get it from the CI artifact `lychgate-lens` (the "CI" workflow builds it after the tests) or build it yourself with the command below.
+
+## Build
+
+```bash
+pnpm extension:build
+```
+
+This writes `extension/dist/lychgate-lens-0.1.0.zip`. Two builds give identical bytes. The icon PNGs are not tracked either: the build writes them from the text source `extension/icons-src.json` (made once by `node scripts/make-extension-icons.mjs`), so a fresh checkout needs nothing else.
+
+## Load unpacked
+
+1. Open `chrome://extensions` and turn on Developer mode.
+2. Choose "Load unpacked" and select the `extension/` folder (or unzip the zip and select that folder).
+3. Pin the Lens. Click it on a page, or press Alt+Shift+L (Chrome leaves the shortcut unbound if another extension has it).
+
+## Permissions
+
+- `activeTab`: lets the Lens read the links of the page you clicked it on, and only then.
+- `scripting`: injects the script that reads the links and draws the marks.
+- `storage`: keeps answers for 10 minutes (session) and your "show living" choice (local).
+- Host access to `https://lychgate-taupe.vercel.app/*` only, to call `/api/check`.
+
+See [PRIVACY.md](PRIVACY.md) for what is sent.
