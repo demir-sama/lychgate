@@ -1,4 +1,5 @@
 // Writes extension/dist/lychgate-lens-<version>.zip from a fixed whitelist of files.
+// With --firefox it writes lychgate-lens-<version>-firefox.zip: the same files, with a derived manifest.
 // The icon PNGs are not tracked: they are written from extension/icons-src.json first.
 import { mkdirSync, readFileSync, readdirSync, existsSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -39,6 +40,42 @@ export function buildExtensionZip() {
   return buildZip(collectFiles());
 }
 
+/** Pure: the Chrome manifest with only the Firefox differences (never mutates its input). */
+export function buildFirefoxManifest(chrome) {
+  const out = { ...chrome };
+  delete out.minimum_chrome_version;
+  out.background = { scripts: ["background.js"], type: "module" };
+  out.browser_specific_settings = {
+    gecko: {
+      id: "lychgate-lens@demir-sama.github.io",
+      strict_min_version: "140.0",
+      data_collection_permissions: { required: ["websiteContent"] },
+    },
+  };
+  return out;
+}
+
+export function firefoxZipPath() {
+  return zipPath().replace(/\.zip$/, "-firefox.zip");
+}
+
+export function buildFirefoxZip() {
+  const files = collectFiles().map((f) => {
+    if (f.name !== "manifest.json") return f;
+    const chrome = JSON.parse(new TextDecoder().decode(f.data));
+    const text = JSON.stringify(buildFirefoxManifest(chrome), null, 2) + "\n";
+    return { name: f.name, data: new TextEncoder().encode(text) };
+  });
+  return buildZip(files);
+}
+
+export function writeFirefoxZip() {
+  const out = firefoxZipPath();
+  mkdirSync(`${ROOT}/dist`, { recursive: true });
+  writeFileSync(out, buildFirefoxZip());
+  return out;
+}
+
 /** Builds the zip and writes it to zipPath(); returns the path. */
 export function writeExtensionZip() {
   const out = zipPath();
@@ -48,5 +85,5 @@ export function writeExtensionZip() {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  console.log(`wrote ${writeExtensionZip()}`);
+  console.log(`wrote ${process.argv.includes("--firefox") ? writeFirefoxZip() : writeExtensionZip()}`);
 }

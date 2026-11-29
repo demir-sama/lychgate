@@ -17,6 +17,7 @@
     "mcp:build": "node scripts/mcp-build.mjs",
     "action:build": "node scripts/action-build.mjs",
     "extension:build": "node scripts/extension-build.mjs",
+    "extension:build:firefox": "node scripts/extension-build.mjs --firefox",
     "provenance": "node scripts/provenance.mjs",
     "provenance:check": "node scripts/provenance.mjs --check"
   },
