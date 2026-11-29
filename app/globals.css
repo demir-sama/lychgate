@@ -2265,3 +2265,19 @@ summary:hover {
   border: 1px solid var(--line);
 }
 /* end mirror panel */
+
+/* privacy page */
+.prose {
+  max-width: 46rem;
+  padding-top: 32px;
+}
+.prose h1,
+.prose h2 {
+  font-family: var(--font-display), serif;
+}
+.prose ul {
+  padding-left: 1.2rem;
+}
+.prose li {
+  margin: 8px 0;
+}

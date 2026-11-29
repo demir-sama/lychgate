@@ -54,6 +54,18 @@ If `lychgate-mcp` is taken on publish day, use the scoped name `@demir-sama/lych
 - the `npx` snippet in `packages/lychgate-mcp/README.md`;
 - the name test constant in `tests/mcp-package.test.ts`.
 
+## Publish the Graveyard Lens
+
+Nothing has been submitted to any store. The Lens zip is built from the repository and is not on the Chrome Web Store, Edge Add-ons or Firefox AMO. Listing text, permission justifications and the data disclosure are in `extension/store-listing.md`; the privacy policy page is `/privacy` on the live site. Screenshots and promo tiles are image files you add yourself.
+
+1. Run `pnpm extension:build` for the Chrome and Edge zip, and `pnpm extension:build:firefox` for the Firefox zip. Both write to `extension/dist/` (not tracked). Two builds of the same sources give identical bytes.
+2. Chrome Web Store. Owner step: register a developer account (one-time fee of $5, your decision), upload the Chrome zip, paste the text from `extension/store-listing.md`, add at least one 1280x800 screenshot, a 128x128 icon is already in the zip, and set the privacy policy URL to the `/privacy` page of the live site. Submit for review.
+3. Edge Add-ons (free). Owner step: upload the same Chrome zip. Edge runs Chromium extensions unchanged, so there is no second build.
+4. Firefox AMO (free). Owner step: upload the Firefox zip. Source code is not needed because nothing is minified or generated apart from the manifest. The minimum Firefox version (140.0) and the `data_collection_permissions` key are estimates; run `web-ext lint` on the Firefox zip before you submit and fix what it reports.
+5. Owner step: after each store accepts it, record the date in `KIRO_USAGE.md` under "Reviewed and changed outside Kiro".
+
+Undo: each store lets you unpublish a listing from its dashboard; a version number cannot be uploaded twice, so raise `version` in `extension/manifest.json` for any new upload. Users who already installed it keep it until they remove it.
+
 ## After publishing
 
 - Add the real version to `docs/ACTION.md` only if you changed the `v1` placeholder.

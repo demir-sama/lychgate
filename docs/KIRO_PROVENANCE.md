@@ -1,6 +1,6 @@
 # Kiro provenance
 
-Generated from transcripts up to 2026-11-29. Kiro: 66, ambiguous: 11, outside Kiro: 29.
+Generated from transcripts up to 2026-11-29. Kiro: 67, ambiguous: 14, outside Kiro: 27.
 
 The only evidence is the transcripts in docs/kiro-runs/*.log. Git author and commit messages are not used.
 
@@ -18,10 +18,11 @@ The only evidence is the transcripts in docs/kiro-runs/*.log. Git author and com
 | `app/mirror/[timestamp]/[...target]/route.ts` | Kiro or outside Kiro (ambiguous base name) | 20261126-033216-fix-it-3.log to 20261129-144025-resurrection-3.log |
 | `app/not-found.tsx` | outside Kiro (no transcript names it) | - |
 | `app/opengraph-image.tsx` | outside Kiro (no transcript names it) | - |
-| `app/page.tsx` | outside Kiro (no transcript names it) | - |
-| `app/r/[id]/page.tsx` | outside Kiro (no transcript names it) | - |
+| `app/page.tsx` | Kiro or outside Kiro (ambiguous base name) | 20261129-192948-store-prep-1.log |
+| `app/privacy/page.tsx` | Kiro or outside Kiro (ambiguous base name) | 20261129-192948-store-prep-1.log |
+| `app/r/[id]/page.tsx` | Kiro or outside Kiro (ambiguous base name) | 20261129-192948-store-prep-1.log |
 | `app/robots.ts` | Kiro | 20261129-130044-ship-polish-2.log to 20261129-144025-resurrection-3.log |
-| `app/sitemap.ts` | Kiro | 20261129-130044-ship-polish-2.log |
+| `app/sitemap.ts` | Kiro | 20261129-130044-ship-polish-2.log to 20261129-192948-store-prep-1.log |
 | `app/twitter-image.tsx` | outside Kiro (no transcript names it) | - |
 | `components/ReportView.tsx` | Kiro | 20261129-171703-core-rebuild-10.log |
 | `components/Scanner.tsx` | Kiro | 20261129-163920-core-rebuild-8.log |
@@ -92,6 +93,7 @@ The only evidence is the transcripts in docs/kiro-runs/*.log. Git author and com
 | `lib/patch/preview.ts` | Kiro | 20261129-155724-core-rebuild-6.log |
 | `lib/patch/replacement.ts` | Kiro | 20261129-155724-core-rebuild-6.log |
 | `lib/presets.ts` | outside Kiro (no transcript names it) | - |
+| `lib/privacy-copy.ts` | Kiro | 20261129-192948-store-prep-1.log |
 | `lib/report/report.ts` | Kiro | 20261129-155724-core-rebuild-6.log |
 | `lib/report/store.ts` | outside Kiro (no transcript names it) | - |
 | `lib/scan/analyze.ts` | Kiro | 20261129-154844-core-rebuild-5.log |
