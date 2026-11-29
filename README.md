@@ -40,7 +40,7 @@ Working today:
 - **Fix it:** after a GitHub repo scan, open a pull request that applies the links you chose to resurrect (see [Fix it](#fix-it))
 - **GitHub Action:** check the Markdown of your own repo on every pull request and every week, inside the runner (see [GitHub Action](#github-action))
 - **Epitaphs:** a short page that only announces the end of the thing you cited (for example a farewell on a site's front page) is a Ghost, with the sentence shown as "Its last words". Long articles that merely mention a shutdown are not touched
-- **A way back count:** after the "lost web" preset finishes, one line says how many of its dead links have a Wayback snapshot or a verified living replacement
+- **A way back count:** after the "lost web" preset finishes, one line says how many of its broken links (dead, unsafe or drifted) have a Wayback snapshot or a verified living replacement, with the dead and drifted counts named so it agrees with the summary above it
 - **Gravekeeper**, a Kiro Crew app that walks your watched repos weekly with Lychgate: [demir-sama/gravekeeper](https://github.com/demir-sama/gravekeeper)
 
 ## Fix it

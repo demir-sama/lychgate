@@ -1,0 +1,27 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cat lib/scan/wayback.ts; echo ----; cat tests/wayback-count.test.ts; echo ----; grep -n -i "wayBack\|way back\|WAYBACK" -r components lib app README.md tests --include=* -l; grep -n -i "wa...
+[tool] status: Completed
+[tool] Running: grep -n "dead or unsafe" -r components lib | head; grep -n "dead links\|of .* dead" tests/epitaph-docs.test.ts README.md docs/*.md 2>/dev/null | head; sed -n 150,170p components/Scanner.tsx
+[tool] status: Completed
+[tool] Running: python3 - <<'EOF' p='tests/wayback-count.test.ts' s=open(p).read() a=s.index('describe("wayBackCount (epitaph R6.1)"') b=s.index('describe("wayBackTargets (R6.3)"') new='''const SUMMARY_DE...
+[tool] status: Completed
+Tests fail as expected. Now the implementation.
+[tool] Running: python3 - <<'EOF' p='lib/scan/wayback.ts' s=open(p).read() a=s.index('/** The sentence under') b=s.index('/** Dead links with no snapshot') new='''/** Sentence shapes under the lost-web sc...
+[tool] status: Completed
+[tool] Running: sed -i '43s/how many of its dead links have a Wayback snapshot or a verified living replacement/how many of its broken links (dead, unsafe or drifted) have a Wayback snapshot or a verified...
+[tool] status: Completed
+[tool] Running: sed -i 's/^- \[ \] 9\. /- [x] 9. /' .kiro/specs/epitaph/tasks.md python3 - <<'EOF' p='KIRO_USAGE.md' s=open(p).read() marker='\n### Reviewed and changed outside Kiro' line="- 29 Nov 2026: ...
+[tool] status: Completed
+[tool] Running: sed -n 60,80p tests/epitaph-docs.test.ts; grep -n "^- \[" .kiro/specs/epitaph/tasks.md | cut -c1-40
+[tool] status: Completed
+[tool] Running: sed -i 's/expect(items.length).toBe(8);/expect(items.length).toBe(9);/' tests/epitaph-docs.test.ts pnpm test 2>&1 | grep -E "Test Files|Tests |FAIL"; pnpm typecheck 2>&1 | tail -1; pnpm se...
+[tool] status: Completed
+Task 9 is done. `pnpm test` (614 tests), `pnpm typecheck` and `pnpm secret-scan` all pass. I did not commit or touch `.kiro/agents`.
+
+- **Code:** `wayBackCount` in `lib/scan/wayback.ts` now returns `{ broken, dead, drifted, withWayBack }`. `dead` counts tombstone, ghost and zombie, the same set as the summary line. `wayBackLine` produces "N of M broken links have a way back (X dead or unsafe, Y drifted)." and drops the parenthesis when nothing drifted. It returns null when `broken` is 0. `wayBackTargets` is unchanged.
+- **Call site:** `components/Scanner.tsx` needed no change.
+- **Tests:** I changed the old assertions in `tests/wayback-count.test.ts` to the new shape and added the 3 tombstones + 1 ghost + 1 zombie + 2 drifted case, which gives 5 of 7. The fast-check properties cover `withWayBack <= broken`, `broken = dead + drifted`, `dead` matching the summary's set, and no `%` in the line. I wrote the tests first and saw them fail before changing the code.
+- **Docs:** I updated the README way-back bullet to the new wording. I ticked task 9 in `tasks.md` and added the dated line to the epitaph section of `KIRO_USAGE.md`, including the "built in Kiro CLI by the gravedigger agent via `scripts/kiro/run-task.sh epitaph 9`" statement you asked for.
+- **Extra test edit:** `tests/epitaph-docs.test.ts` hardcoded "8 tasks", so it failed once task 9 existed. I changed the count to 9. It still requires every task to be ticked.
+- **Bundle:** The Action bundle was not stale, so I did not rebuild it.

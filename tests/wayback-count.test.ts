@@ -27,14 +27,19 @@ function build(rows: Array<{ cls: LinkClass; snap: boolean; found: string }>) {
   return { results, found };
 }
 
-describe("wayBackCount (epitaph R6.1)", () => {
-  it("withWayBack never exceeds dead, and dead matches NEEDS_RESURRECTION", () => {
+const SUMMARY_DEAD = new Set<LinkClass>(["tombstone", "ghost", "zombie"]);
+
+describe("wayBackCount (epitaph R6.1, R6.7)", () => {
+  it("withWayBack <= broken, broken = dead + drifted, dead is the summary's set", () => {
     fc.assert(
       fc.property(resultsArb, (rows) => {
         const { results, found } = build(rows);
         const c = wayBackCount(results, found);
-        expect(c.withWayBack).toBeLessThanOrEqual(c.dead);
-        expect(c.dead).toBe(results.filter((r) => NEEDS_RESURRECTION.has(r.cls)).length);
+        expect(c.withWayBack).toBeLessThanOrEqual(c.broken);
+        expect(c.broken).toBe(c.dead + c.drifted);
+        expect(c.dead).toBe(results.filter((r) => SUMMARY_DEAD.has(r.cls)).length);
+        expect(c.drifted).toBe(results.filter((r) => r.cls === "drifted").length);
+        expect(c.broken).toBe(results.filter((r) => NEEDS_RESURRECTION.has(r.cls)).length);
       }),
     );
   });
@@ -44,20 +49,29 @@ describe("wayBackCount (epitaph R6.1)", () => {
       fc.property(resultsArb, (rows) => {
         const { results, found } = build(rows);
         const calm = results.filter((r) => !NEEDS_RESURRECTION.has(r.cls));
-        const only = wayBackCount(calm, found);
-        expect(only).toEqual({ dead: 0, withWayBack: 0 });
+        expect(wayBackCount(calm, found)).toEqual({ broken: 0, dead: 0, drifted: 0, withWayBack: 0 });
       }),
     );
   });
 
   it("a result with a snapshot counts without a lookup", () => {
-    expect(wayBackCount([result("https://a.example/", "tombstone", true)], {})).toEqual({ dead: 1, withWayBack: 1 });
+    expect(wayBackCount([result("https://a.example/", "tombstone", true)], {})).toEqual({ broken: 1, dead: 1, drifted: 0, withWayBack: 1 });
   });
 
   it("a replacement counts, a null lookup does not", () => {
     const r = [result("https://a.example/", "ghost", false), result("https://b.example/", "zombie", false)];
     const found = { "https://a.example/": { url: "https://a.example/new", reason: "redirect" as const, confidence: 0.9 }, "https://b.example/": null };
-    expect(wayBackCount(r, found)).toEqual({ dead: 2, withWayBack: 1 });
+    expect(wayBackCount(r, found)).toEqual({ broken: 2, dead: 2, drifted: 0, withWayBack: 1 });
+  });
+
+  it("3 tombstones, 1 ghost, 1 zombie and 2 drifted, 5 with a way back", () => {
+    const rows = [
+      ...["tombstone", "tombstone", "tombstone", "ghost", "zombie", "drifted", "drifted"].map((cls, i) => ({ cls: cls as LinkClass, snap: i < 5, found: "none" })),
+    ];
+    const { results, found } = build(rows);
+    const c = wayBackCount(results, found);
+    expect(c).toEqual({ broken: 7, dead: 5, drifted: 2, withWayBack: 5 });
+    expect(wayBackLine(c)).toBe("5 of 7 broken links have a way back (5 dead or unsafe, 2 drifted).");
   });
 });
 
@@ -85,22 +99,31 @@ describe("wayBackTargets (R6.3)", () => {
   });
 });
 
-describe("the line (R6.2, R6.4)", () => {
+describe("the line (R6.2, R6.4, R6.7)", () => {
   it("the template holds no digit and no percent sign", () => {
     expect(WAYBACK_TEMPLATE).not.toMatch(/[0-9%]/);
   });
 
-  it("fills in the two computed numbers", () => {
+  it("fills in the computed numbers, with a parenthesis only when something drifted", () => {
     fc.assert(
-      fc.property(fc.integer({ min: 1, max: 300 }), fc.integer({ min: 0, max: 300 }), (dead, w) => {
-        const withWayBack = Math.min(w, dead);
-        expect(wayBackLine({ dead, withWayBack })).toBe(`${withWayBack} of ${dead} dead links have a way back.`);
+      fc.property(fc.integer({ min: 0, max: 300 }), fc.integer({ min: 0, max: 300 }), fc.integer({ min: 0, max: 300 }), (dead, drifted, w) => {
+        const broken = dead + drifted;
+        const withWayBack = Math.min(w, broken);
+        const line = wayBackLine({ broken, dead, drifted, withWayBack });
+        if (broken === 0) return expect(line).toBeNull();
+        expect(line).not.toContain("%");
+        expect(line).toBe(
+          drifted > 0
+            ? `${withWayBack} of ${broken} broken links have a way back (${dead} dead or unsafe, ${drifted} drifted).`
+            : `${withWayBack} of ${broken} broken links have a way back.`,
+        );
+        if (drifted === 0) expect(line).not.toContain("(");
       }),
     );
   });
 
-  it("is empty when nothing is dead", () => {
-    expect(wayBackLine({ dead: 0, withWayBack: 0 })).toBeNull();
+  it("is empty when nothing is broken", () => {
+    expect(wayBackLine({ broken: 0, dead: 0, drifted: 0, withWayBack: 0 })).toBeNull();
   });
 });
 

@@ -71,7 +71,7 @@ describe("spec tasks (R9.1)", () => {
   it("are all ticked", () => {
     const tasks = read(".kiro/specs/epitaph/tasks.md");
     const items = tasks.split("\n").filter((l) => /^- \[[ x]\] \d+\./.test(l));
-    expect(items.length).toBe(8);
+    expect(items.length).toBe(9);
     for (const l of items) expect(l).toMatch(/^- \[x\]/);
   });
 });

@@ -5,19 +5,27 @@ import type { LinkResult } from "./types";
 /** Most automatic lookups for the count (epitaph R6.3, A5). */
 export const MAX_WAYBACK_LOOKUPS = 20;
 
-/** The sentence under the lost-web scan. No number is written here; both come from the scan (R6.4). */
-export const WAYBACK_TEMPLATE = "{withWayBack} of {dead} dead links have a way back.";
+/** Sentence shapes under the lost-web scan. No number is written here; all come from the scan (R6.4, R6.7). */
+export const WAYBACK_TEMPLATE = "{withWayBack} of {broken} broken links have a way back";
+export const WAYBACK_DETAIL_TEMPLATE = " ({dead} dead or unsafe, {drifted} drifted)";
 
-/** How many dead links have a way back: a snapshot, or a verified living replacement (R6.1). Pure. */
-export function wayBackCount(results: readonly LinkResult[], found: Record<string, Found | null | undefined>): { dead: number; withWayBack: number } {
+export type WayBackCount = { broken: number; dead: number; drifted: number; withWayBack: number };
+
+/**
+ * Broken links and how many have a way back: a snapshot or a verified living replacement (R6.7).
+ * `dead` is tombstone + ghost + zombie, the set the scan summary calls "dead or unsafe"; `drifted` is counted apart. Pure.
+ */
+export function wayBackCount(results: readonly LinkResult[], found: Record<string, Found | null | undefined>): WayBackCount {
   let dead = 0;
+  let drifted = 0;
   let withWayBack = 0;
   for (const r of results) {
     if (!NEEDS_RESURRECTION.has(r.cls)) continue;
-    dead++;
+    if (r.cls === "drifted") drifted++;
+    else dead++;
     if (r.snapshot || found[r.url]) withWayBack++;
   }
-  return { dead, withWayBack };
+  return { broken: dead + drifted, dead, drifted, withWayBack };
 }
 
 /** Dead links with no snapshot and no answer yet, at most 20. Links with a snapshot count either way, so they are not asked (R6.3). */
@@ -33,8 +41,10 @@ export function wayBackTargets(results: readonly LinkResult[], lookups: Record<s
   return out;
 }
 
-/** The line to show, or null when nothing is dead (R6.4). */
-export function wayBackLine(c: { dead: number; withWayBack: number }): string | null {
-  if (c.dead <= 0) return null;
-  return WAYBACK_TEMPLATE.replace("{withWayBack}", String(c.withWayBack)).replace("{dead}", String(c.dead));
+/** The line to show, or null when nothing is broken (R6.4, R6.7). */
+export function wayBackLine(c: WayBackCount): string | null {
+  if (c.broken <= 0) return null;
+  const head = WAYBACK_TEMPLATE.replace("{withWayBack}", String(c.withWayBack)).replace("{broken}", String(c.broken));
+  const detail = c.drifted > 0 ? WAYBACK_DETAIL_TEMPLATE.replace("{dead}", String(c.dead)).replace("{drifted}", String(c.drifted)) : "";
+  return `${head}${detail}.`;
 }
