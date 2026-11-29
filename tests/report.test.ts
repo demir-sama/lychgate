@@ -84,3 +84,28 @@ describe("README badge", () => {
     expect(badgeSvg({ health: null })).toContain("report expired");
   });
 });
+
+describe("shared reports carry the epitaph (epitaph R7.5, R8.1)", () => {
+  const sentence = "Dear Vine Community, we have placed Vine in an archived state.";
+  it("accepts an epitaph of up to 300 characters and rejects a longer one", () => {
+    const s = toShared(result({ cls: "ghost", epitaph: sentence }));
+    expect(s.epitaph).toBe(sentence);
+    expect(ReportInputSchema.safeParse({ source: "x", results: [s] }).success).toBe(true);
+    expect(ReportInputSchema.safeParse({ source: "x", results: [{ ...s, epitaph: "a".repeat(300) }] }).success).toBe(true);
+    expect(ReportInputSchema.safeParse({ source: "x", results: [{ ...s, epitaph: "a".repeat(301) }] }).success).toBe(false);
+  });
+
+  it("toShared cuts the detector's 301-character cut sentence to 300", () => {
+    expect(toShared(result({ cls: "ghost", epitaph: "a".repeat(300) + "…" })).epitaph).toHaveLength(300);
+  });
+
+  it("leaves the field out when there is none", () => {
+    expect(toShared(result()).epitaph).toBeUndefined();
+  });
+
+  it("still recomputes health on the server", () => {
+    const ok = toShared(result({ cls: "ghost", epitaph: sentence }));
+    const parsed = ReportInputSchema.parse({ source: "x", results: [ok, { ...toShared(result({ cls: "living" })) }], health: 100 } as unknown);
+    expect(summarize(parsed.results).health).toBe(50);
+  });
+});
