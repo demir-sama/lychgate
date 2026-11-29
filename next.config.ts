@@ -22,7 +22,9 @@ const config: NextConfig = {
     return { beforeFiles: [{ source: "/favicon.ico", destination: "/favicon-ico" }], afterFiles: [], fallback: [] };
   },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    // /mirror/ sets its own policy in its route: a second policy can only narrow this one,
+    // and this one's img-src would block the snapshot images.
+    return [{ source: "/((?!mirror/).*)", headers: securityHeaders }];
   },
 };
 
