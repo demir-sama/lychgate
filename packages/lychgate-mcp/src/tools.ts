@@ -45,6 +45,12 @@ function invalid(err: z.ZodError): ToolResult {
   return fail(`Invalid input: ${detail}`);
 }
 
+/** One line, labelled as page text, so a client treats the epitaph as data and not as an instruction. */
+function quotedLine(r: Pick<LinkResult, "cls" | "epitaph">): string {
+  if (r.cls !== "ghost" || !r.epitaph) return "";
+  return `Quoted from the page: "${r.epitaph.replace(/\s+/g, " ").trim().slice(0, 300)}"`;
+}
+
 export async function classifyUrlTool(args: unknown, deps: ToolDeps = {}): Promise<ToolResult> {
   const parsed = ClassifyUrlInput.safeParse(args);
   if (!parsed.success) return invalid(parsed.error);
@@ -54,7 +60,8 @@ export async function classifyUrlTool(args: unknown, deps: ToolDeps = {}): Promi
     const ctx = new ScanContext(deps, AbortSignal.timeout(60_000));
     const r = await analyzeTarget({ url: target, occurrences: [], citeDate, citeSource: citeDate ? "user" : "none" }, ctx);
     const snap = r.snapshot ? ` Snapshot: ${r.snapshot.url} (${fmtTs(r.snapshot.timestamp)}${r.snapshot.beforeCite ? ", before the cite date" : ""}).` : "";
-    const text = `${r.url} is ${r.cls} (confidence ${Math.round(r.confidence * 100)}%). ${r.reasons.join(" ")}${snap}`.trim();
+    const quote = quotedLine(r);
+    const text = `${r.url} is ${r.cls} (confidence ${Math.round(r.confidence * 100)}%). ${r.reasons.join(" ")}${snap}${quote ? `\n${quote}` : ""}`.trim();
     return ok(text, {
       url: r.url,
       cls: r.cls,
@@ -64,6 +71,7 @@ export async function classifyUrlTool(args: unknown, deps: ToolDeps = {}): Promi
       finalUrl: r.finalUrl,
       snapshot: r.snapshot,
       drift: r.drift,
+      ...(quotedLine(r) ? { epitaph: r.epitaph } : {}),
     });
   } catch (err) {
     return fail(`Could not classify ${target}: ${err instanceof Error ? err.message : String(err)}`);
@@ -200,7 +208,8 @@ export async function scanLinksTool(args: unknown, deps: ToolDeps = {}, opts: Sc
   const lines = worst.slice(0, 20).map((r) => {
     const at = r.occurrences[0] ? ` (${r.occurrences[0].doc}:${r.occurrences[0].line})` : "";
     const snap = r.snapshot ? ` snapshot ${r.snapshot.url}` : "";
-    return `- ${r.cls}: ${r.url}${at}${snap}`;
+    const quote = quotedLine(r);
+    return `- ${r.cls}: ${r.url}${at}${snap}${quote ? `\n  ${quote}` : ""}`;
   });
   const more = worst.length > 20 ? [`...and ${worst.length - 20} more in the JSON block.`] : [];
   const text = [
