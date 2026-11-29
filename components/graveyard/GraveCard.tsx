@@ -2,6 +2,7 @@
 
 import type { LinkResult } from "@/lib/scan/types";
 import { SpiritIcon } from "./icons";
+import { LastWords } from "./LastWords";
 import { RESURRECTABLE, SPIRITS, fmtDate, fmtTs } from "./spirits";
 
 export function graveId(url: string) {
@@ -71,6 +72,11 @@ export function GraveCard({ r, canPatch, chosen, onChoose, open, onToggle, onSea
             </li>
             {r.drift !== undefined && <li>{Math.round(r.drift * 100)}% text similarity to the snapshot from when it was cited.</li>}
             {r.rdapRegistered && <li>Domain registered {fmtDate(r.rdapRegistered)} (RDAP).</li>}
+            {r.cls === "ghost" && r.epitaph && (
+              <li className="evidence-quote">
+                <LastWords r={r} />
+              </li>
+            )}
             {r.redirects.map((h, i) => (
               <li key={i} className="hop">
                 {h.status} {h.from} → {h.to}

@@ -5,6 +5,7 @@ import type { Doc, LinkResult } from "@/lib/scan/types";
 import { reasonText, targetFor, type Choice, type Lookup } from "@/lib/patch/choice";
 import { framedSnapshotUrl, patchPreview } from "@/lib/patch/preview";
 import { SpiritIcon } from "./icons";
+import { LastWords } from "./LastWords";
 import { RESURRECTABLE, SPIRITS, fmtDate, fmtTs } from "./spirits";
 
 type Props = {
@@ -178,6 +179,7 @@ export function Seance({ r, docs, canPatch, choice, lookup, onLookup, onChoice, 
                 <dd>{Math.round(r.confidence * 100)}%</dd>
               </div>
             </dl>
+            <LastWords r={r} />
             <ul className="epitaph-reasons">
               {r.reasons.slice(1, 4).map((x) => (
                 <li key={x}>{x}</li>
