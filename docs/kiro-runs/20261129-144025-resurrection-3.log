@@ -1,0 +1,72 @@
+I'll start by reading the spec files for the task.
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+Now I'll look at the existing routes, config and test helpers to follow their patterns.
+[tool] Running: cat app/api/replacement/route.ts next.config.ts app/robots.ts; ls lib/mirror lib/util app/api tests | head -150; grep -n "export" lib/mirror/build.ts lib/mirror/render.ts lib/mirror/fetch....
+[tool] status: Completed
+[tool] Running: cat lib/mirror/build.ts; sed -n 20,70p lib/mirror/render.ts; sed -n 230,260p lib/mirror/render.ts; sed -n 25,60p lib/mirror/fetch.ts; sed -n 1,80p tests/replacement-route.test.ts; grep -n ...
+[tool] status: Completed
+[tool] Running: sed -n 49,70p lib/mirror/fetch.ts; sed -n 1,30p tests/site-meta.test.ts; sed -n 78,100p tests/site-meta.test.ts; sed -n 1,60p lib/util/ratelimit-store.ts; cat tests/mirror-helpers.ts | hea...
+[tool] status: Completed
+[tool] Running: grep -rn "next.config\|(\.\*)" tests/*.ts | head; node -e "const p=require('next/dist/compiled/path-to-regexp');console.log(Object.keys(p))"; grep -n '"zod"\|"next"\|"vitest"' package.json...
+[tool] status: Completed
+[tool] Running: sed -n 98,112p tests/site-meta.test.ts
+[tool] status: Completed
+Now the tests, written before any implementation.
+[tool] Creating mirror-route.test.ts
+[tool] Creating mirror-get.test.ts
+[tool] Editing site-meta.test.ts
+[tool] Editing site-meta.test.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: pnpm vitest run tests/mirror-route.test.ts tests/mirror-get.test.ts tests/site-meta.test.ts 2>&1 | tail -30
+[tool] status: Completed
+They fail as expected. Now the implementation.
+[tool] Creating path.ts
+[tool] Creating http.ts
+[tool] Creating route.ts
+[tool] Creating route.ts
+[tool] Editing next.config.ts
+[tool] Editing robots.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: pnpm vitest run tests/mirror-route.test.ts tests/mirror-get.test.ts tests/site-meta.test.ts 2>&1 | tail -40; pnpm typecheck 2>&1 | tail -15
+[tool] status: Completed
+[tool] Running: python3 - <<'E' p='app/api/mirror/route.ts' s=open(p).read() s=s.replace('import { mirrorPath, snapshotDate }','import { validateMirrorInput } from "@/lib/mirror/fetch";\nimport { mirrorPa...
+[tool] status: Completed
+[tool] Running: sed -i 's/fast-check in 32 test files/fast-check in 33 test files/' README.md KIRO_USAGE.md; pnpm vitest run tests/ship-polish-docs.test.ts 2>&1 | grep -E "Expected|Received|FAIL|passed|fa...
+[tool] status: Completed
+[tool] Running: sed -i 's/| 54 files in `docs\/kiro-runs\/`/| 56 files in `docs\/kiro-runs\/`/' README.md KIRO_USAGE.md; pnpm vitest run tests/ship-polish-docs.test.ts 2>&1 | grep -E "Expected|Received|^-...
+[tool] status: Completed
+[tool] Running: sed -i 's/| 56 files in `docs\/kiro-runs\/`/| 55 files in `docs\/kiro-runs\/`/' README.md KIRO_USAGE.md; pnpm test 2>&1 | grep -E "FAIL|Tests |Test Files"; pnpm typecheck 2>&1 | tail -3; p...
+[tool] status: Completed
+[tool] Running: pnpm secret-scan 2>&1 | head -12
+[tool] status: Completed
+The secret-scan hits are in the task 2 transcripts, not in my changes. I'll leave those files alone and report them. Next is the build check.
+[tool] Running: env -u DATABASE_URL pnpm build 2>&1 | grep -E "mirror|Compiled|error|Error|Failed" | head
+[tool] status: Completed
+[tool] Running: python3 - <<'E' p='.kiro/specs/resurrection/tasks.md' s=open(p).read() s=s.replace('- [ ] 3. Routes and headers.','- [x] 3. Routes and headers.',1) open(p,'w').write(s) p='KIRO_USAGE.md' s...
+[tool] status: Completed
+Task 3 is done and ticked in `tasks.md`. `pnpm test` (1346 tests) and `pnpm typecheck` pass. Two checks are still open: `pnpm secret-scan` fails, and `pnpm build` could not finish.
+
+- **`pnpm secret-scan` reports 4 findings.** All four are in the task 2 transcript, `docs/kiro-runs/20261129-143404-resurrection-2.log` and `docs/kiro-runs/rec/resurrection-2.typescript` (lines 42/48 and 43/49). I did not edit transcripts. The owner needs to review those lines before the commit.
+- **`pnpm build` failed.** `next/font` could not fetch Google fonts (no network here). I could not confirm that `/api/mirror` and `/mirror/[timestamp]/[...target]` appear in the route table, so the owner should re-run it. I noted this in the `KIRO_USAGE.md` line.
+
+What I added:
+- **`POST /api/mirror`** (`app/api/mirror/route.ts`) follows the spec's order of checks: 403 before the limiter and the body, then 429, 413, 400, and the build. The 400 never echoes the input. I also made the route run `validateMirrorInput` (R1.2) before building, because the schema only checks shape.
+- **`GET` and `HEAD /mirror/<timestamp>/<url>`** (`app/mirror/[timestamp]/[...target]/route.ts`) has no same-origin check. It sends the R6.10 headers, and failure pages are `no-store`.
+- **`lib/mirror/path.ts`** holds `parseMirrorPath`. It reads the encoded form, a hand-written form with its query string, and a collapsed `https:/` scheme.
+- **`lib/mirror/http.ts`** holds what the two routes share: the `mirror` limiter bucket (10 per 10 minutes), the status table and the headers.
+- **`next.config.ts`** now matches the global headers with `/((?!mirror/).*)`. The CSP text is unchanged.
+- **`app/robots.ts`** now disallows `/mirror/`.
+- **Tests** are in `tests/mirror-route.test.ts` and `tests/mirror-get.test.ts` (new), plus an extension of `tests/site-meta.test.ts`. I wrote them first and saw them fail. They also cover the static check that no mirror file imports Neon, `lib/report` or `node:fs`, or calls `console`.
+- **Scorecard counts:** property-test files 32 → 33, because `mirror-get.test.ts` uses fast-check. Transcripts 54 → 55, the figure the docs test computes from disk. Both changed in `README.md` and `KIRO_USAGE.md`.
+- **`KIRO_USAGE.md`:** I added the dated line in the "Milestone 6: resurrection" section.
+
+I did not touch `.kiro/agents` and made no commit.

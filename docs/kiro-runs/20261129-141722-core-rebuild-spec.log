@@ -1,0 +1,40 @@
+[tool] Reading core-rebuild-brief.md:1, listing specs
+[tool] status: Completed
+[tool] Reading requirements.md:1-60, design.md:1-70, tasks.md:1-50, listing core-rebuild
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && find lib components app -name '*.ts' -o -name '*.tsx' | sort | xargs wc -l; ls tests | wc -l; cat scripts/kiro/run-task.sh | head -40; ls docs
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls tests tests/fixtures; grep -rhoE "from \"[^\"]*lib/[^\"]*\"" packages/lychgate-mcp/src action/src | sort | uniq -c; sed -n 60,140p .kiro/sp...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -nE "useState|useReducer|useRef|useEffect|useMemo|useCallback|^function |^export |^const [A-Z_]+ =|^async function" components/Scanner.ts...
+[tool] status: Completed
+[tool] Creating requirements.md
+[tool] status: Completed
+[tool] Editing requirements.md
+[tool] Creating design.md
+[tool] Creating tasks.md
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Failed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "scorecard counts" .kiro/specs/core-rebuild/requirements.md | cut -c1-200; ls .kiro/specs | wc -l
+[tool] status: Completed
+[tool] Editing requirements.md
+[tool] status: Completed
+I wrote the three core-rebuild spec files. They hold no product code, and I didn't touch `.kiro/agents` or commit. I haven't run anything against them: the only checks were reading the tree, the epitaph spec format and `Scanner.tsx`'s hook structure.
+
+- **`requirements.md`** has R1 to R16 in EARS form. R1 to R5 cover the process rules: the existing tests as oracle, pin tests, rewrite procedure, per-task gate, constraints. R6 to R16 cover each module group and the final docs. R12 sets out the adversarial classes for the SSRF task. R16 requires the provenance table.
+- **`design.md`** has the seven-step loop (count, pin, prove, remove, write, gate, record), the task order and twelve recorded decisions. It also has the properties by group, the UI split, the risks and a test plan.
+- **`tasks.md`** has the 11 tasks, one per `run-task.sh` run, each test-first. It ends with the requirement-to-task-to-test map.
+
+Decisions I made where the brief was silent, all in `design.md`:
+- **Old file location:** the agent copies the old file to `/tmp/core-rebuild/` and deletes it from the tree. It may read the old code only for constants and messages the spec doesn't state, or to explain a failing test. Each read goes in the task line. This limits the "written from the spec" claim, and `KIRO_USAGE.md` must say so.
+- **Export and baseline fixtures:** task 1 records export names, test counts, dependencies and a network allow-list. A guard test then catches removed tests, skipped tests, vanished exports and new dependencies.
+- **UI check inside the suite:** `renderToStaticMarkup` is compared by class-name multiset and tag outline. Browser, axe and screenshot checks stay manual, because `axe-core` isn't installed and no dependency may be added.
+- **Task 7 review gate:** task 7 doesn't tick itself. It writes "Owner review: pending", and a test blocks ticks on tasks 8 to 11 until you write "approved".
+- **Provenance values:** `Kiro`, `outside Kiro` or `mixed`. Anything with an unclear history counts as `outside Kiro`.
+- **State machine:** the scan lifecycle is a pure reducer, `scanState.ts`, with a thin `useScan` hook around it.
+
+Task 5 covers nine files and may not fit in one run. The task text allows splitting it into 5 and 5b.
+
+The README scorecard says 8 specs, but `.kiro/specs` has 12 folders. R16.5 makes task 11 compare the scorecard to the disk, so that mismatch will surface there.
