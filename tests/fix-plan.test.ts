@@ -35,8 +35,8 @@ describe("planFix (R1.1 to R1.3, R1.7)", () => {
           let src = bom ? "\uFEFF" : "";
           let want = src;
           for (const [text, n] of parts) {
-            src += `${text} [x](https://h${n}.example/p) `;
-            want += `${text} [x](${chosenSet.has(n) ? to(n) : `https://h${n}.example/p`}) `;
+            src += `w${text} [x](https://h${n}.example/p) `;
+            want += `w${text} [x](${chosenSet.has(n) ? to(n) : `https://h${n}.example/p`}) `;
           }
           if (tailNewline) {
             src += "\r\n";
@@ -256,5 +256,55 @@ describe("validation (R1.4 to R1.6)", () => {
     const r = FixInputSchema.safeParse({ repo: "o/r", token, replacements: [okRep], paths: ["README.md"] });
     expect(r.success).toBe(false);
     expect(JSON.stringify(r.error?.issues)).not.toContain("Z".repeat(30));
+  });
+});
+
+// epitaph R5.6, R5.7
+describe("basis (epitaph R5.6, R5.7)", () => {
+  const rep = { from: "https://o.example/a", to: "https://n.example/a" };
+  const snap = { from: "https://o.example/b", to: WAYBACK(1) };
+  const files = [{ path: "a.md", content: "[a](https://o.example/a) [b](https://o.example/b)" }];
+
+  it("says why from the basis, in server text", () => {
+    const plan = planFix(files, [
+      { ...rep, basis: "replacement-github-rename" },
+      { ...snap, basis: "snapshot-before-cite" },
+    ]);
+    expect(plan.body).toContain("living replacement: GitHub rename");
+    expect(plan.body).toContain("Wayback snapshot from before it was cited");
+    const after = planFix(files, [{ ...snap, basis: "snapshot-after-cite" }]);
+    expect(after.body).toContain("Wayback snapshot from after it was cited");
+    expect(whyOf("https://n.example/", "replacement-redirect")).toBe("living replacement: same-site redirect");
+    expect(whyOf("https://n.example/", "replacement-sitemap")).toBe("living replacement: same-site sitemap");
+  });
+
+  it("keeps the old wording without a basis", () => {
+    const plan = planFix(files, [rep, snap]);
+    expect(plan.links.map((l) => l.why)).toEqual(["living replacement", "Wayback snapshot"]);
+    expect(plan.body).toContain("| living replacement |");
+    expect(plan.body).toContain("| Wayback snapshot |");
+  });
+
+  it("accepts the five values and refuses anything else", () => {
+    const good = { repo: "o/r", token: TOKEN, paths: ["README.md"] };
+    for (const basis of ["snapshot-before-cite", "snapshot-after-cite", "replacement-github-rename", "replacement-redirect", "replacement-sitemap"])
+      expect(FixInputSchema.safeParse({ ...good, replacements: [{ ...rep, basis }] }).success, basis).toBe(true);
+    for (const basis of ["other", "", "| x |", "Wayback snapshot", 1, null])
+      expect(FixInputSchema.safeParse({ ...good, replacements: [{ ...rep, basis }] }).success, String(basis)).toBe(false);
+    expect(FixInputSchema.safeParse({ ...good, replacements: [{ ...rep, basis: "snapshot-before-cite", why: "x" }] }).success).toBe(false);
+  });
+
+  it("never lets a basis string put Markdown in the table", () => {
+    fc.assert(
+      fc.property(fc.string(), (s) => {
+        const parsed = FixInputSchema.safeParse({ repo: "o/r", token: TOKEN, paths: ["README.md"], replacements: [{ ...rep, basis: s }] });
+        if (parsed.success) expect(whyOf(rep.to, parsed.data.replacements[0].basis)).not.toMatch(/[|\n`\[\]]/);
+      }),
+    );
+  });
+
+  it("keeps the token out of the plan", () => {
+    const plan = planFix(files, [{ ...rep, basis: "replacement-redirect" }]);
+    expect(JSON.stringify(plan)).not.toContain(TOKEN);
   });
 });
