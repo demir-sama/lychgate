@@ -128,10 +128,8 @@ describe("README top (R9.4)", () => {
     expect(readme).toMatch(/^## What works today$/m);
     expect(readme).not.toMatch(/Status: milestone 3/);
   });
-  it("points the video line at the v3.2 Drive link", () => {
-    expect(readme).toMatch(
-      /^\*\*Demo video:\*\* https:\/\/drive\.google\.com\/file\/d\/14VRvTOsr3YWh7Z12Me6_0ZDvwIdBiHyN\/view \(v3\.2\)/m,
-    );
+  it("points the video line at the v3.3 YouTube link", () => {
+    expect(readme).toMatch(/^\*\*Demo video:\*\* https:\/\/youtu\.be\/E6b7UctEsAM \(v3\.3\)/m);
     expect(readme).not.toMatch(/youtube\.com/);
   });
   it("lists the same-origin rule, the shared limiter, the testing notes and CI", () => {

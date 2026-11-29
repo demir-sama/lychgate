@@ -17,7 +17,7 @@ Lychgate is a haunted graveyard for broken links, built for [Kiroween 2026](http
 Each grave shows cause of death, evidence, confidence and the Wayback Machine snapshot closest **before** the date the link was added (for GitHub repos, read from git history). Pick which links to resurrect, then download the patched Markdown, a unified diff, a ready PR description or a report.
 
 **Live:** https://lychgate-taupe.vercel.app
-**Demo video:** https://drive.google.com/file/d/14VRvTOsr3YWh7Z12Me6_0ZDvwIdBiHyN/view (v3.2)
+**Demo video:** https://youtu.be/E6b7UctEsAM (v3.3)
 **A real Fix it pull request:** https://github.com/demir-sama/awesome-css/pull/1 (opened from the live site, 29 Nov 2026, on a fork of [sotayamashita/awesome-css](https://github.com/sotayamashita/awesome-css): 18 dead links replaced with Wayback snapshots, one file)
 
 **A second real pull request, with the Why column:** https://github.com/demir-sama/awesome-css/pull/2 (opened from the live site on 29 Nov 2026 after the epitaph milestone: 19 links, one file; 18 point at Wayback snapshots and one, a dead Kubernetes docs page, at a living replacement found in the same site's sitemap). That fork gained one disclosed demo line (commit fad73c5, a link to `kubernetes.io/docs/user-guide/kubectl-overview/`, which answers 404) so the demo has a link with a living replacement; the upstream README has none.
