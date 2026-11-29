@@ -1,0 +1,40 @@
+I'll start by reading the spec files for store-prep.
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat extension/manifest.json extension/README.md extension/PRIVACY.md && cat lib/site.ts && ls tests | grep -E "privacy|extension-docs" && sed ...
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "textContent\|createElement\|fetch\|sendMessage\|storage\|chrome\.\(tabs\|scripting\)" extension/popup.js extension/content.js extensi...
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating store-listing.test.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/store-listing.test.ts 2>&1 | tail -8; sed -n 1,40p extension/popup.html; grep -n "label\|tip" extension/lib/popup-model....
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating store-listing.md
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "mouseenter\|mouseover\|focus\|MAX" extension/content.js extension/lib/config.js | head; pnpm vitest run tests/store-listing.test.ts 2...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='extension/store-listing.md' s=open(p).read() s=s.replace("A page with very many links is checked up to the limit the server...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='.kiro/specs/store-prep/tasks.md' s=open(p).read() s=s.replace("- [ ] 2. Store listing","- [x] 2. Store listing",1) open(p,'...
+[tool] status: Completed
+Scorecard counts changed (57 property-test files now). I'll look at all failures.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "FAIL|Error" | head -12; grep -n "56 test files" README.md KIRO_USAGE.md; ls docs/kiro-runs/*.log | wc -l
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/fast-check in 56 test files/fast-check in 57 test files/; s/| 91 files in `docs\/kiro-runs\/`/| 92 files in `docs\/kiro-runs\/`/' RE...
+[tool] status: Completed
+Task 2 of `store-prep` is done. `pnpm test` passes (103 files, 3,054 tests), and `pnpm typecheck` and `pnpm secret-scan` are clean.
+
+- **Test first:** `tests/store-listing.test.ts` has 18 tests. I ran it before writing the listing and it failed. They cover:
+  - headings found by exact title
+  - name and summary equal to the manifest
+  - length limits
+  - one justification row per permission and host permission
+  - a fast-check property that adds a permission to a manifest copy and expects a failure
+  - credit to Demir, with no email or phone
+  - no claims about stars, installs, speed or coverage
+  - the privacy URL equal to `/privacy` on the `lib/site.ts` default
+- **Listing:** I wrote `extension/store-listing.md` after reading the manifest, `README.md`, `PRIVACY.md`, `popup.js` and `content.js`. The 100-link and 100-mark limits come from `lib/config.js` and `content.js`. It also says Edge takes the same zip as Chrome. The Firefox zip is mentioned as coming from task 3 and does not exist yet.
+- **Not submitted:** nothing was submitted or published. The screenshots and promo tiles are only described as captions and notes.
+- **Bookkeeping:** I ticked task 2 in `tasks.md` and added the dated line to the store-prep section of `KIRO_USAGE.md`. The new test file uses fast-check, and this run's transcript is now on disk. So I raised the scorecard counts in `README.md` and `KIRO_USAGE.md`, to 57 property-test files and 92 transcripts. Four existing doc tests check those counts against the disk.
+
+I did not edit `.kiro/agents` or commit.

@@ -1,0 +1,34 @@
+I'll start by reading the spec files for store-prep.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate/.kiro/specs/store-prep && ls && cat tasks.md && cat requirements.md && cat design.md
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat scripts/extension-build.mjs scripts/extension-build.d.mts; cat extension/manifest.json; grep -n "extension" package.json; grep -n "^#" doc...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 60,140p tests/extension-zip.test.ts; sed -n 25,75p docs/PUBLISHING.md; sed -n 60,200p tests/publishing-docs.test.ts; grep -n "Milestone...
+[tool] status: Completed
+[tool] Creating extension-firefox.test.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && npx vitest run tests/extension-firefox.test.ts 2>&1 | tail -15
+[tool] status: Completed
+[tool] status: Completed
+Failing as expected. Now the implementation.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='scripts/extension-build.mjs' s=open(p).read() s=s.replace('''// Writes extension/dist/lychgate-lens-<version>.zip from a ...
+[tool] status: Completed
+Now the publishing test, then the doc.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='tests/publishing-docs.test.ts' s=open(p).read() s=s.replace('"Publish the MCP server to npm", "After publishing"','"Publi...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "FAIL|AssertionError|expected" | head -20; ls docs/kiro-runs | grep -cE '\.(log|md)$'; grep -n "Transcripts |" README...
+[tool] status: Completed
+The scorecard counts are stale: there's one more transcript, and my new test file uses fast-check. I'll update both files and add the usage line.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/| 92 files in `docs\/kiro-runs\/`/| 93 files in `docs\/kiro-runs\/`/; s/fast-check in 57 test files/fast-check in 58 test files/' RE...
+[tool] status: Completed
+Task 3 of `store-prep` is done. `pnpm test` (104 files, 3,064 tests), `pnpm typecheck` and `pnpm secret-scan` all pass.
+
+- **Test first:** I wrote `tests/extension-firefox.test.ts` and ran it before any code change. 8 of 9 tests failed.
+- **Manifest property:** for any manifest, `buildFirefoxManifest` gives the input plus exactly the changes in R3.1.
+- **Zip checks:** the Firefox zip's manifest matches the Chrome one key by key. Two Firefox builds are identical. The Chrome zip still equals the whitelist, with its manifest byte for byte.
+- **Build script:** `scripts/extension-build.mjs` and its `.d.mts` now export `buildFirefoxManifest`, `firefoxZipPath`, `buildFirefoxZip` and `writeFirefoxZip`. `--firefox` writes `extension/dist/lychgate-lens-<version>-firefox.zip`. The Chrome code path is untouched.
+- **Package script:** I added `extension:build:firefox` to `package.json`.
+- **Docs:** `docs/PUBLISHING.md` has a new section, "Publish the Graveyard Lens". It covers Chrome ($5, owner decision), Edge (same zip) and Firefox AMO, with "Owner step" marks and undo notes. It says nothing was submitted.
+- **Publishing test:** `tests/publishing-docs.test.ts` changed only in two ways. The ordered heading list gained the new section, and a block now requires the section and the words "Owner step".
+- **Scorecards:** I moved the counts in `README.md` and `KIRO_USAGE.md` to what is on disk (58 property-test files, 93 transcripts). Three existing doc tests were failing on the old counts.
+- **Bookkeeping:** I ticked task 3 in `tasks.md` and added the dated line to `KIRO_USAGE.md`. I did not edit `.kiro/agents` or commit.
+- **Not run:** `web-ext lint` isn't installed, so it wasn't run. Firefox 140 as the minimum version and the `data_collection_permissions` key are still estimates. The doc tells the owner to lint before submitting.
