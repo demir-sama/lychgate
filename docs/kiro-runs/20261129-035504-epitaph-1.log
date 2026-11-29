@@ -1,0 +1,26 @@
+[tool] Reading listing epitaph, tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat lib/classify/signals.ts && ls tests | head -80 && grep -n "Milestone" KIRO_USAGE.md && git status --short | head
+[tool] status: Completed
+[tool] Creating epitaph.test.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/epitaph.test.ts 2>&1 | tail -15
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='lib/classify/signals.ts' s=open(p).read() s=s.replace("(plus.google.com -> a blog post)","(a retired service forwarding t...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='KIRO_USAGE.md' s=open(p).read() sec='''## Milestone 4: epitaph (29 Nov 2026) ### What Kiro wrote - 29 Nov 2026: `epitaph`...
+[tool] status: Completed
+Task 1 of the epitaph spec is done. `pnpm test` (40 files, 532 tests) and `pnpm typecheck` both pass. I didn't run `pnpm secret-scan` (you didn't ask for it, though `tasks.md` lists it), and I didn't commit.
+
+- **Test first:** I wrote `tests/epitaph.test.ts` first and watched all 18 tests fail. They cover:
+  - each of the seven phrases and the Vine sentence;
+  - a fast-check property that any text of 1,200 characters or more returns `null`, wherever the phrase sits;
+  - the never-throws, substring and length properties;
+  - the title fallback, text beating title, first sentence winning, and a 3,000-character shutdown article returning `null`;
+  - a static check that `signals.ts` names no host.
+- **Code:** `lib/classify/signals.ts` now exports `EPITAPH_MAX_TEXT`, `EPITAPH_MAX_SENTENCE`, `EPITAPH_PHRASES` (each with a comment) and `detectEpitaph`. A page of 1,200 characters or more returns `null`, even when its title matches.
+- **Existing comment reworded:** the doc comment on `movedOffsite` named `plus.google.com`, which the new host check rejects. I changed it to "a retired service forwarding to a blog post". No behaviour changed.
+- **Bookkeeping:**
+  - I ticked task 1 in `tasks.md`.
+  - `KIRO_USAGE.md` had no "Milestone 4: epitaph" section yet, so I created it with the three R9.2 headings and the dated line for task 1.
+- **Bundle:** `tests/action.test.ts` still passes, so I did not rebuild the Action bundle.

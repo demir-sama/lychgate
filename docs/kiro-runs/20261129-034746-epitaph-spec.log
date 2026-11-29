@@ -1,0 +1,35 @@
+I'll read the existing specs and the code the brief names, so the new spec matches their format.
+[tool] Reading listing specs, signals.ts:1, analyze.ts:1, tasks.md:1
+[tool] status: Completed
+[tool] Reading classify.ts:1, choice.ts:1, plan.ts:1, requirements.md:1-30, design.md:1-30
+[tool] Running: grep -rIl -i "lost web\|lost-web\|lostWeb" --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=.git . | head -20; grep -rn "Ghost\|ghost" components lib/classify --include=*.ts --...
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: grep -n -i "lost web\|lostWeb\|PRESET\|vine" components/Scanner.tsx | head -30; grep -n -i "ghost" components/graveyard/spirits.ts; ls components/graveyard lib/patch lib/scan tests | head ...
+[tool] status: Completed
+[tool] Creating requirements.md
+[tool] status: Completed
+[tool] Creating design.md
+[tool] status: Completed
+[tool] Creating tasks.md
+[tool] status: Completed
+I wrote the three spec files in `.kiro/specs/epitaph/`. I changed no product code and did not touch `KIRO_USAGE.md`, and I ran no tests, so nothing is verified yet.
+
+- **`requirements.md`** has nine requirement groups in EARS format (R1–R9), each testable, plus the manual post-deploy check on the judge's four links and six stated assumptions.
+- **`design.md`** covers the detector, the `classify()` rule, how `analyze.ts` is wired, the replacement-first choice, the count line and the test plan.
+- **`tasks.md`** has eight test-first tasks with a requirement-to-test map. All are unticked.
+
+Things I found that you should know:
+- **Homepage snapshot (item 3):** the existing resurrection step already attaches a pre-cite snapshot to any ghost. So this part needs no new network code. Task 3 pins it with tests: one Wayback lookup for an epitaph homepage, none for a healthy homepage.
+- **Ordering:** a drift match of 0.8 or more still returns Living before the epitaph check. This follows the testing steering rule that a 2xx with matching content is never called dead. Vine is a homepage and gets no drift score, so the epitaph decides it.
+- **Bundles:** `tests/action.test.ts` compares the committed Action bundle with a fresh build. Any task that changes `lib/` must rebuild `action/dist` (and the MCP bundle if it is tracked). R9.3 and the task rules say so.
+- **Old rule superseded:** `resurrection-engine` R5.5 says the default is never the replacement. The new spec supersedes that for links where a lookup found a replacement. Task 5 adds a pointer in the old spec.
+- **PR "Why" column:** the fix payload gains an optional strict `basis` enum, and the server picks the wording from a fixed table. Clients can't inject text, and old clients keep today's wording.
+
+Assumptions to check:
+- **Vine fixture:** the agent can't fetch (`curl` is denied) and the brief only quotes part of the page. The fixture is a reconstruction and says so in a comment. You can swap in the captured HTML later.
+- **Count line:** it only looks up replacements for dead links that have no snapshot, capped at 20. This keeps it inside the existing 30-per-10-minutes route limit.
+- **Epitaph false positives:** a short page about some other product ending could be called Ghost at 0.85. The quoted sentence is shown as the evidence, so a person can see why.
+- **`KIRO_USAGE.md`:** the "changed after review by a human" line is a placeholder for you to fill in. The agent can only record what the transcripts show.
+
+Next step is `scripts/kiro/run-task.sh epitaph 1`.
