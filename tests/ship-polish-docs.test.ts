@@ -79,14 +79,24 @@ describe.each([
     for (const row of ROWS) expect(card.has(row), row).toBe(true);
     expect(card.size).toBe(ROWS.length);
   });
-  it("says IDE and Web were not used", () => {
-    expect(card.get("IDE")![1]).toMatch(/^no/i);
+  it("says the IDE was used for the provenance feature only, and Web was not used", () => {
+    const ide = card.get("IDE")!;
+    expect(ide[1]).toMatch(/^yes/i);
+    const cell = ide.join(" ");
+    expect(cell).toContain(".kiro/specs/provenance/");
+    expect(cell).toContain(".kiro/hooks/provenance-check.kiro.hook");
+    expect(existsSync(path.join(root, ".kiro/specs/provenance"))).toBe(true);
+    expect(existsSync(path.join(root, ".kiro/hooks/provenance-check.kiro.hook"))).toBe(true);
+    expect(cell).toMatch(/everything else is Kiro CLI/i);
     expect(card.get("Web")![1]).toMatch(/^no/i);
   });
   it("claims the Neon power only if the task 3 transcript shows it", () => {
     const log = read("docs/kiro-runs/20261129-130246-ship-polish-3.log");
     const consulted = /Neon power[^\n]*(consulted|used)/i.test(log) && !/did not consult/i.test(log);
-    expect(/^no/i.test(card.get("Powers")![1]!)).toBe(!consulted);
+    const powers = card.get("Powers")!;
+    expect(powers[1]).toMatch(/^installed/i);
+    expect(powers.join(" ")).toMatch(/neon power is installed/i);
+    expect(/not used/i.test(powers[1]!)).toBe(!consulted);
   });
   it("matches the counts on disk", () => {
     const num = (row: string, re: RegExp) => Number(card.get(row)!.join(" ").match(re)?.[1] ?? NaN);

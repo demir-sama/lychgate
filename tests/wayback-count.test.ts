@@ -150,8 +150,11 @@ describe("the lost-web preset (R6.5)", () => {
     expect(src).toContain("Counting the ways back…");
     expect(src).toContain("wayBackTargets");
     // Any edit of the input clears the preset marker.
-    expect(src).toMatch(/setMd\(e\.target\.value\);\s*setPresetId\(null\)/);
-    expect(src).toMatch(/setCiteDate\(e\.target\.value\);\s*setPresetId\(null\)/);
+    // core-rebuild task 8: the fields call onChange({ md }) and onChange({ citeDate }); Scanner clears the marker in one place.
+    expect(src).toMatch(/"repo" in p \|\| "site" in p \|\| "md" in p \|\| "citeDate" in p\) setPresetId\(null\)/);
+    const form = readFileSync(new URL("../components/graveyard/ScanForm.tsx", import.meta.url), "utf8");
+    expect(form).toMatch(/onChange\(\{ md: e\.target\.value \}\)/);
+    expect(form).toMatch(/onChange\(\{ citeDate: e\.target\.value \}\)/);
   });
 
   it("the preset's Vine entry classifies as Ghost through analyzeTarget with the Vine fixture", async () => {
