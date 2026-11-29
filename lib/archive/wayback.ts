@@ -3,53 +3,68 @@ import { TtlCache } from "../util/cache";
 import { waybackUrl } from "../util/url";
 
 export type Snapshot = { timestamp: string; status: string; original: string; url: string };
+export type ArchiveDeps = Pick<SafeFetchOptions, "transport" | "resolver">;
 
-/** yyyymmddhhmmss for a Date (UTC). */
+const SIX_HOURS = 6 * 3600_000;
+const FOURTEEN_DIGITS = /^\d{14}$/;
+const STAMP = /^(\d{4})(\d{2})(\d{2})(\d{2})?(\d{2})?(\d{2})?$/;
+
+const cdxCache = new TtlCache<Promise<Snapshot[]>>(SIX_HOURS, 3000);
+const textCache = new TtlCache<Promise<string | null>>(SIX_HOURS, 300);
+
+const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
+/** yyyymmddhhmmss for a Date, in UTC. */
 export function toWaybackTimestamp(d: Date): string {
-  const p = (n: number, w = 2) => String(n).padStart(w, "0");
-  return `${p(d.getUTCFullYear(), 4)}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}`;
+  const pad = (n: number, width = 2) => String(n).padStart(width, "0");
+  return (
+    pad(d.getUTCFullYear(), 4) + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + pad(d.getUTCSeconds())
+  );
 }
 
+/** Parse a Wayback timestamp of 8, 10, 12 or 14 digits (missing parts are zero). */
 export function fromWaybackTimestamp(ts: string): Date | null {
-  const m = /^(\d{4})(\d{2})(\d{2})(\d{2})?(\d{2})?(\d{2})?$/.exec(ts);
+  const m = STAMP.exec(ts);
   if (!m) return null;
-  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0), +(m[6] ?? 0)));
+  const [y, mo, d, h, mi, s] = [m[1], m[2], m[3], m[4] ?? "0", m[5] ?? "0", m[6] ?? "0"].map(Number);
+  return new Date(Date.UTC(y, mo - 1, d, h, mi, s));
 }
 
 /**
- * Pick the snapshot to resurrect from.
- * With a cite date: the latest 200 snapshot taken at or before that date, or null.
- * Without one: the latest 200 snapshot (best surviving copy).
+ * The snapshot to resurrect from. With a cite date: the latest 200 capture at or before it, or null.
+ * Without one: the latest 200 capture.
  */
 export function pickSnapshot(snaps: Snapshot[], citeDate?: Date | null): Snapshot | null {
-  const ok = snaps.filter((s) => s.status === "200" && /^\d{14}$/.test(s.timestamp));
-  if (!ok.length) return null;
-  if (citeDate) {
-    const limit = toWaybackTimestamp(citeDate);
-    let best: Snapshot | null = null;
-    for (const s of ok) if (s.timestamp <= limit && (!best || s.timestamp > best.timestamp)) best = s;
-    return best;
+  const limit = citeDate ? toWaybackTimestamp(citeDate) : null;
+  let best: Snapshot | null = null;
+  for (const s of snaps) {
+    if (s.status !== "200" || !FOURTEEN_DIGITS.test(s.timestamp)) continue;
+    if (limit !== null && s.timestamp > limit) continue;
+    if (best === null || s.timestamp > best.timestamp) best = s;
   }
-  return ok.reduce((a, b) => (b.timestamp > a.timestamp ? b : a));
+  return best;
 }
 
-/** Parse CDX JSON output (`output=json`, first row is the header). */
+/** Parse CDX `output=json` (the first row names the columns). Any other shape gives an empty list. */
 export function parseCdx(json: unknown): Snapshot[] {
   if (!Array.isArray(json) || json.length < 2) return [];
-  const header = json[0] as string[];
+  const header: unknown = json[0];
+  if (!Array.isArray(header)) return [];
   const ti = header.indexOf("timestamp");
   const si = header.indexOf("statuscode");
   const oi = header.indexOf("original");
   if (ti < 0 || oi < 0) return [];
-  return (json.slice(1) as string[][])
-    .filter((r) => Array.isArray(r) && typeof r[ti] === "string")
-    .map((r) => ({ timestamp: r[ti], status: si >= 0 ? r[si] : "200", original: r[oi], url: waybackUrl(r[ti], r[oi]) }));
+  const out: Snapshot[] = [];
+  for (const row of json.slice(1) as unknown[]) {
+    if (!Array.isArray(row)) continue;
+    const timestamp: unknown = row[ti];
+    const original: unknown = row[oi];
+    if (typeof timestamp !== "string" || typeof original !== "string") continue;
+    const rawStatus: unknown = si >= 0 ? row[si] : "200";
+    out.push({ timestamp, status: typeof rawStatus === "string" ? rawStatus : "", original, url: waybackUrl(timestamp, original) });
+  }
+  return out;
 }
-
-const cdxCache = new TtlCache<Promise<Snapshot[]>>(6 * 3600_000, 3000);
-const textCache = new TtlCache<Promise<string | null>>(6 * 3600_000, 300);
-
-export type ArchiveDeps = Pick<SafeFetchOptions, "transport" | "resolver">;
 
 async function cdxQuery(url: string, params: Record<string, string>, deps: ArchiveDeps): Promise<Snapshot[]> {
   const q = new URLSearchParams({ url, output: "json", fl: "timestamp,statuscode,original", filter: "statuscode:200", ...params });
@@ -66,55 +81,56 @@ async function cdxQuery(url: string, params: Record<string, string>, deps: Archi
   return parseCdx(JSON.parse(body));
 }
 
-/** Availability API fallback: closest snapshot to a timestamp (either side). */
+/** Availability API: the closest capture to a timestamp, on either side. */
 async function availability(url: string, ts: string | undefined, deps: ArchiveDeps): Promise<Snapshot[]> {
   const q = new URLSearchParams({ url });
   if (ts) q.set("timestamp", ts);
   const res = await safeFetch(`https://archive.org/wayback/available?${q}`, { ...deps, readBody: true, timeoutMs: 10_000, accept: "application/json" });
   if (res.status !== 200) throw new Error(`availability HTTP ${res.status}`);
-  const j = JSON.parse(res.body ?? "{}") as { archived_snapshots?: { closest?: { status?: string; timestamp?: string; available?: boolean } } };
-  const c = j.archived_snapshots?.closest;
-  if (!c?.timestamp || !c.available) return [];
-  return [{ timestamp: c.timestamp, status: c.status ?? "200", original: url, url: waybackUrl(c.timestamp, url) }];
+  const parsed: unknown = JSON.parse(res.body ?? "{}");
+  const closest = (parsed as { archived_snapshots?: { closest?: { status?: unknown; timestamp?: unknown; available?: unknown } } } | null)?.archived_snapshots?.closest;
+  if (!closest || typeof closest.timestamp !== "string" || !closest.timestamp || !closest.available) return [];
+  const status = typeof closest.status === "string" ? closest.status : "200";
+  return [{ timestamp: closest.timestamp, status, original: url, url: waybackUrl(closest.timestamp, url) }];
 }
 
 /**
- * Find the best snapshot for `url`: latest 200 at/before `citeDate`, or the latest 200 overall.
- * Results are cached per (url, cite day).
+ * Best snapshot for `url`: the latest 200 at or before `citeDate`, or the latest 200 overall.
+ * CDX answers are cached per (url, cite day). When CDX fails, the availability API is the fallback.
  */
-export async function findSnapshot(url: string, citeDate: Date | null | undefined, deps: ArchiveDeps = {}): Promise<{ snapshot: Snapshot | null; source: "cdx" | "availability" | "none"; error?: string }> {
-  const day = citeDate ? toWaybackTimestamp(citeDate).slice(0, 8) : "latest";
-  const key = `${url}|${day}`;
+export async function findSnapshot(
+  url: string,
+  citeDate: Date | null | undefined,
+  deps: ArchiveDeps = {},
+): Promise<{ snapshot: Snapshot | null; source: "cdx" | "availability" | "none"; error?: string }> {
+  const stamp = citeDate ? toWaybackTimestamp(citeDate) : undefined;
+  const key = `${url}|${stamp ? stamp.slice(0, 8) : "latest"}`;
   try {
-    const snaps = await cdxCache.wrap(key, () =>
-      cdxQuery(url, citeDate ? { to: toWaybackTimestamp(citeDate), limit: "-3" } : { limit: "-3" }, deps),
-    );
-    const snap = pickSnapshot(snaps, citeDate);
-    if (snap) return { snapshot: snap, source: "cdx" };
+    const snaps = await cdxCache.wrap(key, () => cdxQuery(url, stamp ? { to: stamp, limit: "-3" } : { limit: "-3" }, deps));
+    const snapshot = pickSnapshot(snaps, citeDate);
+    if (snapshot) return { snapshot, source: "cdx" };
     if (citeDate) return { snapshot: null, source: "none" };
-  } catch (err) {
-    // CDX is occasionally slow or 5xx; fall back to the availability API.
+  } catch (cdxErr) {
     try {
-      const snaps = await availability(url, citeDate ? toWaybackTimestamp(citeDate) : undefined, deps);
+      const snaps = await availability(url, stamp, deps);
       return { snapshot: pickSnapshot(snaps, citeDate), source: snaps.length ? "availability" : "none" };
-    } catch (err2) {
-      return { snapshot: null, source: "none", error: `${(err as Error).message}; ${(err2 as Error).message}` };
+    } catch (availErr) {
+      return { snapshot: null, source: "none", error: `${messageOf(cdxErr)}; ${messageOf(availErr)}` };
     }
   }
   return { snapshot: null, source: "none" };
 }
 
-/** Raw archived HTML for a snapshot (no Wayback toolbar), capped and cached. */
+/** The raw archived page (no Wayback toolbar), capped at 512 KB and cached. Null when the archive does not answer 200. */
 export async function fetchSnapshotHtml(snap: Snapshot, deps: ArchiveDeps = {}): Promise<string | null> {
   return textCache.wrap(`${snap.timestamp}|${snap.original}`, async () => {
     const res = await safeFetch(waybackUrl(snap.timestamp, snap.original, true), { ...deps, readBody: true, timeoutMs: 12_000, maxBytes: 512 * 1024 });
-    if (res.status !== 200) return null;
-    return res.body ?? null;
+    return res.status === 200 ? (res.body ?? null) : null;
   });
 }
 
-export function __clearArchiveCaches() {
-  // test helper
+/** Test helper: forget every cached archive answer. */
+export function __clearArchiveCaches(): void {
   (cdxCache as unknown as { map: Map<string, unknown> }).map.clear();
   (textCache as unknown as { map: Map<string, unknown> }).map.clear();
 }

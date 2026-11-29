@@ -1,0 +1,422 @@
+{
+  "comment": "Recorded 2026-11-29 before core-rebuild task 1: runtime export names per file under lib/ and components/.",
+  "exports": {
+    "components/ReportView.tsx": [
+      "default"
+    ],
+    "components/Scanner.tsx": [
+      "default"
+    ],
+    "components/graveyard/FixPanel.tsx": [
+      "FixPanel"
+    ],
+    "components/graveyard/GateScene.tsx": [
+      "GateScene"
+    ],
+    "components/graveyard/GraveCard.tsx": [
+      "GraveCard",
+      "graveId"
+    ],
+    "components/graveyard/HealthGauge.tsx": [
+      "HealthGauge"
+    ],
+    "components/graveyard/LastWords.tsx": [
+      "LastWords"
+    ],
+    "components/graveyard/MirrorPanel.tsx": [
+      "MirrorPanel"
+    ],
+    "components/graveyard/Plot.tsx": [
+      "Plot"
+    ],
+    "components/graveyard/Seance.tsx": [
+      "Seance"
+    ],
+    "components/graveyard/icons.tsx": [
+      "SpiritIcon"
+    ],
+    "components/graveyard/spirits.ts": [
+      "DEFAULT_RESURRECT",
+      "ORDER",
+      "RESURRECTABLE",
+      "SPIRITS",
+      "fmtDate",
+      "fmtTs"
+    ],
+    "components/graveyard/useLookups.ts": [
+      "useLookups"
+    ],
+    "components/graveyard/useMirror.ts": [
+      "createMirrorController",
+      "useMirror"
+    ],
+    "lib/archive/wayback.ts": [
+      "__clearArchiveCaches",
+      "fetchSnapshotHtml",
+      "findSnapshot",
+      "fromWaybackTimestamp",
+      "parseCdx",
+      "pickSnapshot",
+      "toWaybackTimestamp"
+    ],
+    "lib/check/check.ts": [
+      "DEFAULT_BUDGET_MS",
+      "MAX_CHECK_URLS",
+      "REASON_MAX",
+      "checkUrls",
+      "toCheckResult"
+    ],
+    "lib/check/cors.ts": [
+      "EXTENSION_ORIGIN",
+      "PREFLIGHT_HEADERS",
+      "corsHeaders",
+      "extensionOrigin",
+      "refusal"
+    ],
+    "lib/classify/classify.ts": [
+      "DEAD_CLASSES",
+      "LINK_CLASSES",
+      "NEEDS_RESURRECTION",
+      "THRESHOLDS",
+      "classify",
+      "fmtTs"
+    ],
+    "lib/classify/html.ts": [
+      "cosineSimilarity",
+      "lengthRatio",
+      "parseHtml",
+      "tokenize"
+    ],
+    "lib/classify/signals.ts": [
+      "EPITAPH_MAX_SENTENCE",
+      "EPITAPH_MAX_TEXT",
+      "EPITAPH_PHRASES",
+      "PARKED_PATTERNS",
+      "PARKING_HOSTS",
+      "detectEpitaph",
+      "detectParked",
+      "looksLikeNotFound",
+      "movedOffsite",
+      "redirectedToRoot"
+    ],
+    "lib/domain/doh.ts": [
+      "DOH_ENDPOINT",
+      "__clearDohCache",
+      "confirmViaDoh",
+      "parseDohAnswer"
+    ],
+    "lib/domain/rdap.ts": [
+      "lookupRdap",
+      "parseRdapRegistration",
+      "registrableDomain",
+      "serverForTld"
+    ],
+    "lib/extract/markdown.ts": [
+      "extractFromText",
+      "extractMarkdownLinks"
+    ],
+    "lib/favicon-data.ts": [
+      "FAVICON_BASE64"
+    ],
+    "lib/fetch/guard.ts": [
+      "ALLOWED_PORTS",
+      "DnsError",
+      "NXDOMAIN_CODES",
+      "SsrfError",
+      "TRANSIENT_DNS",
+      "assertPublicUrl",
+      "assertSafeUrlShape",
+      "createGuardedLookup",
+      "defaultResolver",
+      "resolvePublic"
+    ],
+    "lib/fetch/http.ts": [
+      "DEFAULT_MAX_BYTES",
+      "DEFAULT_TIMEOUT_MS",
+      "FetchFailure",
+      "MAX_REDIRECTS",
+      "USER_AGENT",
+      "classifyError",
+      "defaultTransport",
+      "metaRefreshTarget",
+      "parseRetryAfter",
+      "probeLink",
+      "safeFetch"
+    ],
+    "lib/fetch/limiter.ts": [
+      "HostLimiter",
+      "Semaphore"
+    ],
+    "lib/fix/github.ts": [
+      "FixError",
+      "ghUrl",
+      "openFixPullRequest"
+    ],
+    "lib/fix/panel.ts": [
+      "MAX_FIX_BODY",
+      "bodyBytes",
+      "buildFixBody",
+      "describeFixError",
+      "fixPreview",
+      "isScanOfDefaultBranch",
+      "scanFixTarget"
+    ],
+    "lib/fix/plan.ts": [
+      "BASES",
+      "FixInputSchema",
+      "MAX_BODY_CHARS",
+      "MAX_PATH",
+      "MAX_PATHS",
+      "MAX_REPLACEMENTS",
+      "MAX_URL",
+      "PathsSchema",
+      "ReplacementsSchema",
+      "RepoSlugSchema",
+      "TOKEN_PATTERN",
+      "TokenSchema",
+      "branchName",
+      "commitMessage",
+      "isValidPath",
+      "parseRepoSlug",
+      "planFix",
+      "prBody",
+      "prTitle",
+      "whyOf"
+    ],
+    "lib/fix/redact.ts": [
+      "redactToken",
+      "safeMessage"
+    ],
+    "lib/github/repo.ts": [
+      "GitHubClient",
+      "MAX_MD_FILES",
+      "NotFoundError",
+      "RateLimitError",
+      "citeDatesFromHistory",
+      "fetchRaw",
+      "isRepoName",
+      "parseRepoInput",
+      "rankMarkdownPaths"
+    ],
+    "lib/mirror/assess.ts": [
+      "ASSESS_MESSAGES",
+      "LOGIN_PHRASES",
+      "THRESHOLDS",
+      "assessMirror",
+      "mirrorText"
+    ],
+    "lib/mirror/build.ts": [
+      "buildMirror",
+      "mirrorFromPage"
+    ],
+    "lib/mirror/client.ts": [
+      "NETWORK_FAILURE",
+      "canResurrectCopy",
+      "describeMirrorFailure",
+      "downloadPlan",
+      "isMirrorPath",
+      "mirrorKey",
+      "mirrorRequestOf"
+    ],
+    "lib/mirror/extract.ts": [
+      "DROP_NAME_TOKENS",
+      "extractReadable",
+      "isLayoutTable",
+      "pickRoot"
+    ],
+    "lib/mirror/fetch.ts": [
+      "MESSAGES",
+      "MIRROR_MAX_BYTES",
+      "MIRROR_MAX_REDIRECTS",
+      "MIRROR_TIMEOUT_MS",
+      "allowlistTransport",
+      "fetchSnapshotPage",
+      "validateMirrorInput",
+      "viewableSnapshotUrl"
+    ],
+    "lib/mirror/http.ts": [
+      "API_HEADERS",
+      "MAX_BODY_BYTES",
+      "MIRROR_BUDGET_MS",
+      "PAGE_CSP",
+      "PAGE_HEADERS",
+      "STATUS",
+      "clientIp",
+      "mirrorLimiter",
+      "readCapped",
+      "statusOf"
+    ],
+    "lib/mirror/model.ts": [],
+    "lib/mirror/path.ts": [
+      "parseMirrorPath"
+    ],
+    "lib/mirror/render.ts": [
+      "LINK_REL",
+      "PALETTE",
+      "SHORTENED_NOTE",
+      "SNAPSHOT_LINK_TEXT",
+      "TRUNCATED_NOTE",
+      "UNTITLED",
+      "bannerText",
+      "mirrorFilename",
+      "mirrorPath",
+      "renderHtmlPage",
+      "renderMarkdown",
+      "renderNoticePage",
+      "snapshotDate"
+    ],
+    "lib/mirror/sanitize.ts": [
+      "ARCHIVE_HOST",
+      "LIMITS",
+      "escapeAttr",
+      "escapeHtml",
+      "escapeMd",
+      "safeHref",
+      "safeImageSrc",
+      "unwrapArchive"
+    ],
+    "lib/net/ip.ts": [
+      "checkIp",
+      "devFakeIpAllowed",
+      "isIpLiteral",
+      "isPublicIp"
+    ],
+    "lib/patch/choice.ts": [
+      "basisMap",
+      "basisOf",
+      "choiceSummary",
+      "defaultChoice",
+      "preferredChoice",
+      "reasonText",
+      "replacementMap",
+      "targetFor"
+    ],
+    "lib/patch/lookups.ts": [
+      "LOOKUP_CONCURRENCY",
+      "MAX_LOOKUPS",
+      "lookupButtonVisible",
+      "lookupTargets",
+      "runPool",
+      "seedChoices"
+    ],
+    "lib/patch/patch.ts": [
+      "escapeForKind",
+      "patchMarkdown",
+      "unifiedDiff"
+    ],
+    "lib/patch/preview.ts": [
+      "framedSnapshotUrl",
+      "patchPreview"
+    ],
+    "lib/patch/replacement.ts": [
+      "MAX_SITEMAP_BYTES",
+      "MAX_SITEMAP_URLS",
+      "MAX_VERIFIED_CANDIDATES",
+      "MIN_SLUG_SCORE",
+      "REPLACEMENT_BUDGET_MS",
+      "ReplacementInputSchema",
+      "mapGithubUrl",
+      "parseSitemap",
+      "rankCandidates",
+      "slugScore",
+      "slugTokens",
+      "suggestReplacement"
+    ],
+    "lib/presets.ts": [
+      "LOST_WEB_ID",
+      "LOST_WEB_MD",
+      "PRESETS",
+      "SAMPLE_MD"
+    ],
+    "lib/report/report.ts": [
+      "REPORT_MAX_RESULTS",
+      "REPORT_TTL_DAYS",
+      "ReportInputSchema",
+      "badgeSvg",
+      "badgeTone",
+      "escapeXml",
+      "isReportId",
+      "newReportId",
+      "summarize",
+      "toShared"
+    ],
+    "lib/report/store.ts": [
+      "loadBadge",
+      "loadReport",
+      "saveReport",
+      "sharingEnabled"
+    ],
+    "lib/scan/analyze.ts": [
+      "MAX_RATE_RETRIES",
+      "ScanContext",
+      "analyzeTarget",
+      "backoffMs"
+    ],
+    "lib/scan/engine.ts": [
+      "collect",
+      "healthScore",
+      "runScan",
+      "summarize"
+    ],
+    "lib/scan/input.ts": [
+      "ScanInputSchema"
+    ],
+    "lib/scan/sources.ts": [
+      "REFUSED_MESSAGE",
+      "collectDocs",
+      "collectGitHub",
+      "collectMarkdown",
+      "collectSite",
+      "parseSitemap"
+    ],
+    "lib/scan/types.ts": [
+      "MAX_LINKS"
+    ],
+    "lib/scan/validate.ts": [
+      "validateSiteInput"
+    ],
+    "lib/scan/wayback.ts": [
+      "MAX_WAYBACK_LOOKUPS",
+      "WAYBACK_DETAIL_TEMPLATE",
+      "WAYBACK_TEMPLATE",
+      "wayBackCount",
+      "wayBackLine",
+      "wayBackTargets"
+    ],
+    "lib/site-image.tsx": [
+      "SiteImage"
+    ],
+    "lib/site.ts": [
+      "SITE_URL",
+      "pickSiteUrl"
+    ],
+    "lib/sound/sound.ts": [
+      "VOICES",
+      "play",
+      "shouldPlay"
+    ],
+    "lib/util/cache.ts": [
+      "TtlCache"
+    ],
+    "lib/util/ratelimit-store.ts": [
+      "createLimiter",
+      "limiterKey",
+      "secretFrom"
+    ],
+    "lib/util/ratelimit.ts": [
+      "RateLimiter"
+    ],
+    "lib/util/sameorigin.ts": [
+      "isBrowserCrossOrigin",
+      "isSameOrigin"
+    ],
+    "lib/util/url.ts": [
+      "canonicalUrl",
+      "hostOf",
+      "isArchiveUrl",
+      "isHttpUrl",
+      "trimBareUrl",
+      "waybackUrl"
+    ]
+  }
+}

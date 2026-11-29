@@ -1,8 +1,8 @@
 import type { LinkResult } from "@/lib/scan/types";
 
 /**
- * The sentence a ghost page used to say it has ended. It is untrusted page text:
- * React renders it as text, and it only appears for a ghost that has one.
+ * What a ghost page said to announce its own end. The sentence is untrusted page text and is
+ * rendered as text. Nothing shows unless the link is a ghost that has one.
  */
 export function LastWords({ r }: { r: Pick<LinkResult, "cls" | "epitaph"> }) {
   if (r.cls !== "ghost" || !r.epitaph) return null;

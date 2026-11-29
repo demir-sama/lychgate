@@ -1,0 +1,79 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git status --short | head; wc -l lib/patch/*.ts lib/report/*.ts; ls tests | grep -E "choice|replacement|preview|patch|report|lookup"; for f in...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat lib/patch/choice.ts lib/patch/lookups.ts lib/patch/patch.ts lib/patch/preview.ts lib/report/report.ts; grep -n "^export" lib/patch/replace...
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1,80p tests/replacement.test.ts; sed -n 1,40p tests/helpers.ts; grep -n "export" tests/helpers.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat lib/patch/replacement.ts; sed -n 80,400p tests/replacement.test.ts | grep -n "suggestReplacement" | head -30
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 124,160p tests/replacement.test.ts; sed -n 190,240p tests/replacement.test.ts; sed -n 1,30p tests/choice.test.ts; sed -n 1,25p tests/pi...
+[tool] status: Completed
+[tool] Creating pin-patch-report.test.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > tests/zz-rec.test.ts <<'EOF' import { writeFileSync } from "node:fs"; import { it } from "vitest"; import { compute } from "./pin-patch-...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && node -e ' const r=require("/tmp/core-rebuild/rec6.json"); console.log(JSON.stringify(r.suggest.map(x=>[x.out&&x.out.reason,x.out&&x.out.url,x....
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && rm tests/zz-rec.test.ts && node -e ' const fs=require("fs");const p="tests/pin-patch-report.test.ts"; let s=fs.readFileSync(p,"utf8");const j=...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && node -e ' const fs=require("fs");const p="tests/pin-patch-report.test.ts"; let s=fs.readFileSync(p,"utf8"); s=s.replace("calls.push(...rec.map...
+[tool] status: Completed
+[tool] status: Failed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls lib/patch lib/report; git status --short | head
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && for f in lib/patch/choice.ts lib/patch/replacement.ts lib/patch/lookups.ts lib/patch/preview.ts lib/patch/patch.ts lib/report/report.ts; do mk...
+[tool] status: Completed
+[tool] Creating choice.ts
+[tool] Creating lookups.ts
+[tool] Creating patch.ts
+[tool] Creating preview.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating report.ts
+[tool] status: Completed
+[tool] status: Failed
+[tool] Creating replacement.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm typecheck 2>&1 | tail -15; pnpm test 2>&1 | tail -30
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm action:build 2>&1 | tail -2; pnpm mcp:build 2>&1 | tail -2; pnpm test 2>&1 | grep -E "FAIL|expected|Tests " | head; ls docs/kiro-runs/*.l...
+[tool] status: Completed
+Update scorecard counts (48→49 test files, 75→76 transcripts) in both docs, tick the task and add the usage line.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/fast-check in 48 test files/fast-check in 49 test files/; s/| 75 files in `docs\/kiro-runs\/`/| 76 files in `docs\/kiro-runs\/`/' RE...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 205,207p KIRO_USAGE.md | cut -c1-60; grep -c "75 files\|48 test" README.md KIRO_USAGE.md
+[tool] status: Completed
+[tool] Editing KIRO_USAGE.md
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -c "core-rebuild\` task 6" KIRO_USAGE.md; git diff --stat KIRO_USAGE.md README.md | tail -3
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && awk '/^const SECTIONS/,/^};/' tests/pin-patch-report.test.ts | grep -cE "^ [a-z]+: "; awk '/^\/\/ -+ properties/{f=1} f' tests/pin-patch-repor...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/(38 tests: 14 fast-check properties and 17 recorded tables, 12 to 38 rows each: /(38 tests: 19 property and rule tests, most with fa...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm build 2>&1 | tail -6; git status --short | head -20
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/both bundles were rebuilt (`action\/dist\/index.js` changed). The scorecard counts in `README.md` and this file moved to 49 property...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "FAIL|Error" | head; pnpm test 2>&1 | grep -E "Tests "
+[tool] status: Completed
+Task 6 is done and ticked in `tasks.md`. `pnpm test` (1,925 tests), `pnpm typecheck`, `pnpm secret-scan` and `pnpm build` pass. `pnpm action:build` and `pnpm mcp:build` ran, and `action/dist/index.js` came out unchanged.
+
+**One flaky run:** one full-suite run failed a single test and the next two passed. I didn't capture which test it was. Task 1's note recorded a similar one-off flake in `tests/mcp.test.ts`, which may be the same test.
+
+**What changed**
+- **New pin test:** `tests/pin-patch-report.test.ts` has 38 tests. They are 19 property and rule tests and 18 recorded tables of 4 to 36 rows each.
+- **Recorded from old code:** I recorded the tables from the old code with a throwaway test that I deleted. The pin test passed 38 of 38 on the old code before I removed any file.
+- **Random probe path:** the soft-404 probe path is random, so the table records it as `<probe>`.
+- **Six files rewritten:** I copied the old versions to `/tmp/core-rebuild/lib/` and rewrote `lib/patch/{choice,replacement,lookups,preview,patch}.ts` and `lib/report/report.ts` at the same paths. `lib/report/store.ts` is untouched.
+- **Existing tests:** none were touched.
+- **Scorecards:** the counts in `README.md` and `KIRO_USAGE.md` moved from 48 to 49 property-test files and from 75 to 76 transcripts. The docs tests require this.
+- **Records:** the `KIRO_USAGE.md` line for task 6 is added, built in Kiro CLI by the gravedigger agent via `scripts/kiro/run-task.sh core-rebuild 6`.
+
+**Not a clean-room rewrite:** I read all six old files in full before writing the pin test. From them I kept the constants and the equal-score document-order rule. The `KIRO_USAGE.md` line lists them.
+
+I did not edit `.kiro/agents` and I made no commit.

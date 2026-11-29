@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MAX_FIX_BODY, bodyBytes, buildFixBody, describeFixError, type FixPreview } from "@/lib/fix/panel";
 
 type Props = {
@@ -14,45 +14,51 @@ type Props = {
 type Done = { url: string; number: number; files: number; links: number };
 
 const TOKEN_PAGE = "https://github.com/settings/personal-access-tokens/new";
+const TOO_BIG = "There are too many links to send in one request. Use the downloads instead: the patched Markdown, the unified diff or the PR description.";
+const NO_ROUTE = "Could not reach Lychgate. Check your connection and try again.";
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /**
  * "Open a pull request": a modal dialog that takes the person's own GitHub token for one request.
  * The token lives only in this component's state. It is cleared when the request ends and when the
- * dialog closes, and it is never written to storage, a cookie, the URL or the console (R4.4).
+ * dialog closes, and it is never written to storage, a cookie, the URL or the console (fix-it R4.4).
  * Native <dialog> gives the focus trap, Esc and the inert background.
  */
 export function FixPanel({ open, repo, preview, onClose }: Props) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const tokenRef = useRef<HTMLInputElement>(null);
-  const linkRef = useRef<HTMLAnchorElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const prLink = useRef<HTMLAnchorElement>(null);
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<Done | null>(null);
 
   useEffect(() => {
-    const d = ref.current;
+    const d = dialog.current;
     if (!d) return;
     if (open && !d.open) {
       setError("");
       setDone(null);
       setToken("");
       d.showModal();
-      tokenRef.current?.focus();
+      field.current?.focus();
     } else if (!open && d.open) d.close();
   }, [open]);
 
   useEffect(() => {
-    if (done) linkRef.current?.focus();
+    if (done) prLink.current?.focus();
   }, [done]);
 
-  async function submit(e: React.FormEvent) {
+  const close = () => dialog.current?.close();
+
+  async function submit(e: FormEvent) {
     e.preventDefault();
     if (busy || !token) return;
     const body = buildFixBody(repo, token, preview);
     if (bodyBytes(body) > MAX_FIX_BODY) {
       setToken("");
-      setError("There are too many links to send in one request. Use the downloads instead: the patched Markdown, the unified diff or the PR description.");
+      setError(TOO_BIG);
       return;
     }
     setBusy(true);
@@ -66,18 +72,18 @@ export function FixPanel({ open, repo, preview, onClose }: Props) {
         setError(describeFixError(res.status, typeof j.error === "string" ? j.error : ""));
       }
     } catch {
-      setError("Could not reach Lychgate. Check your connection and try again.");
+      setError(NO_ROUTE);
     } finally {
       setBusy(false);
       setToken("");
     }
   }
 
-  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const omitted = preview.omittedFiles > 0 ? `; ${plural(preview.omittedFiles, "more file")} stay out because a pull request carries at most 20` : "";
 
   return (
     <dialog
-      ref={ref}
+      ref={dialog}
       className="fixpanel"
       aria-labelledby="fix-title"
       onClose={() => {
@@ -89,20 +95,20 @@ export function FixPanel({ open, repo, preview, onClose }: Props) {
       <form onSubmit={submit} className="fix-form" autoComplete="off">
         <div className="fix-head">
           <h2 id="fix-title">Open a pull request</h2>
-          <button type="button" className="btn btn-quiet fix-x" onClick={() => ref.current?.close()} aria-label="Close the pull request panel">
+          <button type="button" className="btn btn-quiet fix-x" onClick={close} aria-label="Close the pull request panel">
             <span aria-hidden="true">✕</span>
           </button>
         </div>
 
         <p className="fix-counts">
           The pull request on <span className="mono">{repo}</span> will change {plural(preview.links, "link")} in {plural(preview.files, "file")}
-          {preview.omittedFiles > 0 ? `; ${plural(preview.omittedFiles, "more file")} stay out because a pull request carries at most 20` : ""}. It goes to the default branch.
+          {omitted}. It goes to the default branch.
         </p>
 
         {done ? (
           <div className="fix-done" role="status">
             <p>The dead rest; review the pull request.</p>
-            <a ref={linkRef} className="btn btn-primary" href={done.url} target="_blank" rel="noopener">
+            <a ref={prLink} className="btn btn-primary" href={done.url} target="_blank" rel="noopener">
               Pull request{done.number ? ` #${done.number}` : ""} on GitHub ({plural(done.links, "link")}, {plural(done.files, "file")})
             </a>
           </div>
@@ -110,7 +116,7 @@ export function FixPanel({ open, repo, preview, onClose }: Props) {
           <>
             <label htmlFor="fix-token">GitHub token</label>
             <input
-              ref={tokenRef}
+              ref={field}
               id="fix-token"
               type="password"
               autoComplete="off"
@@ -151,7 +157,7 @@ export function FixPanel({ open, repo, preview, onClose }: Props) {
               {busy ? "Opening…" : "Open the pull request"}
             </button>
           )}
-          <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>
+          <button type="button" className="btn btn-quiet" onClick={close}>
             {done ? "Close" : "Cancel"}
           </button>
         </div>

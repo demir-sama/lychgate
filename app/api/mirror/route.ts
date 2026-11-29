@@ -2,7 +2,7 @@ import { z } from "zod";
 import { buildMirror } from "@/lib/mirror/build";
 import { API_HEADERS, MIRROR_BUDGET_MS, clientIp, mirrorLimiter, readCapped, statusOf } from "@/lib/mirror/http";
 import { validateMirrorInput } from "@/lib/mirror/fetch";
-import { mirrorPath, snapshotDate } from "@/lib/mirror/render";
+import { mirrorPath, servedNote, snapshotDate } from "@/lib/mirror/render";
 import { isSameOrigin } from "@/lib/util/sameorigin";
 
 export const runtime = "nodejs";
@@ -60,6 +60,7 @@ export async function POST(req: Request) {
         truncated: m.truncated,
         snapshotUrl: m.snapshotUrl,
         snapshotDate: snapshotDate(m.snapshotTimestamp),
+        ...(m.requestedTimestamp ? { served: "nearest", requestedDate: snapshotDate(m.requestedTimestamp), servedNote: servedNote(m.requestedTimestamp, m.snapshotTimestamp) } : {}),
         original: m.original,
         path: mirrorPath(m.snapshotTimestamp, m.original),
         html: r.html,

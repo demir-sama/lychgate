@@ -201,6 +201,6 @@ describe("every task of the extension spec is ticked (R12.8)", () => {
   it("has no open box", () => {
     const t = read(".kiro/specs/extension/tasks.md");
     expect(t).not.toMatch(/^- \[ \]/m);
-    expect((t.match(/^- \[x\]/gm) ?? []).length).toBe(8);
+    expect((t.match(/^- \[x\]/gm) ?? []).length).toBe(9);
   });
 });

@@ -4,7 +4,10 @@
 //   --live: the real Lychgate origin answers (3 requests per 10 minutes per IP); the script prints what it saw.
 // Extensions load only in a headed Chrome, so this opens a window. Service-worker requests are routed with
 // PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS=1, which the script sets itself.
-// Exit: 0 all assertions pass, 1 an assertion failed, 2 CHROME_PATH or the folder is missing.
+// Chrome 137 and later branded builds ignore --load-extension, so use Chromium or Chrome for Testing
+// (for example `npx playwright install chromium`, then point CHROME_PATH at that binary).
+// Exit: 0 all assertions pass, 1 an assertion failed, 2 CHROME_PATH or the folder is missing, or the
+// extension's service worker did not appear in 15 seconds.
 import { chromium } from "playwright-core";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -99,7 +102,17 @@ try {
   }
 
   let [sw] = context.serviceWorkers();
-  if (!sw) sw = await context.waitForEvent("serviceworker", { timeout: 15_000 });
+  if (!sw) {
+    try {
+      sw = await context.waitForEvent("serviceworker", { timeout: 15_000 });
+    } catch {
+      console.error(
+        "The extension's service worker did not appear in 15 seconds. Chrome 137 and later branded builds ignore --load-extension: use Chromium or Chrome for Testing (npx playwright install chromium) and set CHROME_PATH to it.",
+      );
+      await context.close().catch(() => {});
+      process.exit(2);
+    }
+  }
   const extId = new URL(sw.url()).host;
 
   const page = await context.newPage();

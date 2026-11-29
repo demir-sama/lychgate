@@ -247,7 +247,7 @@ describe("createMessageHandler (R5.7, R5.8)", () => {
   it("runs a scan from the extension's own page", async () => {
     const { env, f, handler } = setup();
     const respond = vi.fn();
-    const keep = handler({ type: "scan", tabId: 5 }, { id: env.chrome.runtime.id }, respond);
+    const keep = handler({ type: "scan", tabId: 5 }, { id: env.chrome.runtime.id, url: `chrome-extension://${env.chrome.runtime.id}/popup.html` }, respond);
     expect(keep).toBe(true);
     await vi.waitFor(() => expect(respond).toHaveBeenCalled());
     expect(f).toHaveBeenCalledTimes(1);
@@ -262,12 +262,12 @@ describe("createMessageHandler (R5.7, R5.8)", () => {
       [{ type: "scan", tabId: 5 }, { id, tab: { id: 1 } }],
       [{ type: "scan", tabId: 5 }, { id: "b".repeat(32) }],
       [{ type: "scan", tabId: 5 }, {}],
-      [{ type: "scan", tabId: 0 }, { id }],
-      [{ type: "scan", tabId: 1.5 }, { id }],
-      [{ type: "scan", tabId: "7" }, { id }],
-      [{ type: "other", tabId: 5 }, { id }],
-      [null, { id }],
-      ["scan", { id }],
+      [{ type: "scan", tabId: 0 }, { id, url: `chrome-extension://${id}/popup.html` }],
+      [{ type: "scan", tabId: 1.5 }, { id, url: `chrome-extension://${id}/popup.html` }],
+      [{ type: "scan", tabId: "7" }, { id, url: `chrome-extension://${id}/popup.html` }],
+      [{ type: "other", tabId: 5 }, { id, url: `chrome-extension://${id}/popup.html` }],
+      [null, { id, url: `chrome-extension://${id}/popup.html` }],
+      ["scan", { id, url: `chrome-extension://${id}/popup.html` }],
     ] as const) {
       expect(handler(msg as any, sender as any, respond)).toBeFalsy();
     }
@@ -275,6 +275,76 @@ describe("createMessageHandler (R5.7, R5.8)", () => {
     expect(respond).not.toHaveBeenCalled();
     expect(f).not.toHaveBeenCalled();
     expect(env.chrome.scripting.executeScript).not.toHaveBeenCalled();
+  });
+});
+
+describe("createMessageHandler sender rule (R5.8, task 9)", () => {
+  const run = (sender: unknown) => {
+    const env = fakeChrome({ anchors: anchors("https://dead.example.org/") });
+    const f = vi.fn(async () => okResponse([{ url: "https://dead.example.org/", cls: "tombstone", reason: "Gone." }]));
+    const handler = createMessageHandler({ chrome: env.chrome, fetch: f, now: () => NOW });
+    const respond = vi.fn();
+    const kept = handler({ type: "scan", tabId: 7 }, sender as any, respond);
+    return { env, kept, respond };
+  };
+  const id = () => fakeChrome({ anchors: [] }).chrome.runtime.id as string;
+
+  it("answers the popup opened in a tab", async () => {
+    const i = id();
+    const { kept, respond } = run({ id: i, url: `chrome-extension://${i}/popup.html?tabId=7`, tab: { id: 9 } });
+    expect(kept).toBe(true);
+    await vi.waitFor(() => expect(respond).toHaveBeenCalled());
+  });
+
+  it("answers the toolbar popup (no tab)", async () => {
+    const i = id();
+    const { kept, respond } = run({ id: i, url: `chrome-extension://${i}/popup.html` });
+    expect(kept).toBe(true);
+    await vi.waitFor(() => expect(respond).toHaveBeenCalled());
+  });
+
+  it("refuses a content script, another id, a missing url and another extension's url", () => {
+    const i = id();
+    const other = "b".repeat(32);
+    for (const sender of [
+      { id: i, tab: { id: 1 }, url: "https://example.com/page" },
+      { id: other, url: `chrome-extension://${other}/popup.html` },
+      { id: i, tab: { id: 1 } },
+      { id: i, url: `chrome-extension://${other}/popup.html` },
+      { id: i, url: `chrome-extension://${i}evil/popup.html` },
+    ]) {
+      const { kept, respond } = run(sender);
+      expect(kept).toBeFalsy();
+      expect(respond).not.toHaveBeenCalled();
+    }
+  });
+
+  it("answers only when id matches and url starts with the extension origin (property)", () => {
+    const i = id();
+    fc.assert(
+      fc.property(
+        fc.record(
+          {
+            id: fc.oneof(fc.constant(i), fc.string({ maxLength: 40 })),
+            url: fc.oneof(
+              fc.constant(`chrome-extension://${i}/popup.html`),
+              fc.string({ maxLength: 60 }).map((x) => `chrome-extension://${i}/${x}`),
+              fc.webUrl(),
+              fc.string({ maxLength: 40 }),
+              fc.constant(42 as unknown as string),
+            ),
+            tab: fc.option(fc.record({ id: fc.integer() }), { nil: undefined }),
+          },
+          { requiredKeys: [] },
+        ),
+        (sender) => {
+          const expected = sender.id === i && typeof sender.url === "string" && sender.url.startsWith(`chrome-extension://${i}/`);
+          const { kept } = run(sender);
+          expect(!!kept).toBe(expected);
+        },
+      ),
+      { numRuns: 100 },
+    );
   });
 });
 

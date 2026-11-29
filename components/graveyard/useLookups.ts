@@ -3,39 +3,56 @@
 import { useCallback, useRef, useState } from "react";
 import type { Lookup } from "@/lib/patch/choice";
 
+const FALLBACK = "Couldn't look for a replacement. Try again.";
+
+/** A lookup that is running or finished is never sent twice; only an error (or no lookup yet) can be sent. */
+export function canSend(state: Lookup["state"] | undefined): boolean {
+  return state !== "loading" && state !== "done";
+}
+
+/** What the `/api/replacement` answer means. Never throws, whatever the body is. */
+export function fromAnswer(ok: boolean, status: number, body: unknown): Lookup {
+  const j = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  if (!ok) return { state: "error", message: typeof j.error === "string" ? j.error || FALLBACK : `HTTP ${status}` };
+  return { state: "done", replacement: (j.replacement as never) ?? null, timedOut: !!j.timedOut };
+}
+
+export function fromFailure(err: unknown): Lookup {
+  return { state: "error", message: (err instanceof Error && err.message) || FALLBACK };
+}
+
 /**
- * On-demand replacement lookups (resurrection-engine R5.1, R5.2): one POST per press, answers kept per URL,
- * a finished or running lookup is never sent twice. Only an error can be retried.
+ * On-demand replacement lookups (resurrection-engine R5.1, R5.2): one POST per press, answers kept per URL.
+ * Nothing is sent until `lookup` is called. The caller decides which links and how many at once.
  */
 export function useLookups() {
   const [lookups, setLookups] = useState<Record<string, Lookup>>({});
   const seen = useRef(new Map<string, Lookup["state"]>());
+
+  const put = useCallback((url: string, l: Lookup) => {
+    seen.current.set(url, l.state);
+    setLookups((all) => ({ ...all, [url]: l }));
+  }, []);
 
   const reset = useCallback(() => {
     seen.current.clear();
     setLookups({});
   }, []);
 
-  const lookup = useCallback(async (url: string) => {
-    const st = seen.current.get(url);
-    if (st === "loading" || st === "done") return;
-    seen.current.set(url, "loading");
-    setLookups((l) => ({ ...l, [url]: { state: "loading" } }));
-    let next: Lookup;
-    try {
-      const res = await fetch("/api/replacement", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(typeof j.error === "string" ? j.error : `HTTP ${res.status}`);
-      next = { state: "done", replacement: j.replacement ?? null, timedOut: !!j.timedOut };
-    } catch (err) {
-      next = { state: "error", message: (err as Error).message || "Couldn't look for a replacement. Try again." };
-    }
-    seen.current.set(url, next.state);
-    setLookups((l) => ({ ...l, [url]: next }));
-  }, []);
+  const lookup = useCallback(
+    async (url: string) => {
+      if (!canSend(seen.current.get(url))) return;
+      put(url, { state: "loading" });
+      try {
+        const res = await fetch("/api/replacement", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) });
+        const body: unknown = await res.json().catch(() => ({}));
+        put(url, fromAnswer(res.ok, res.status, body));
+      } catch (err) {
+        put(url, fromFailure(err));
+      }
+    },
+    [put],
+  );
 
-  // Same call, named for the button: the caller decides which links and how many at once.
-  const lookupMany = lookup;
-
-  return { lookups, lookup, lookupMany, reset };
+  return { lookups, lookup, lookupMany: lookup, reset };
 }

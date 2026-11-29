@@ -1,0 +1,31 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "sender\|createMessageHandler" -n extension/lib/scan.js | head -40; grep -n "createMessageHandler\|sender" tests/extension-scan.test.t...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 205,235p extension/lib/scan.js; sed -n 236,290p tests/extension-scan.test.ts; sed -n 95,110p scripts/qa/extension-smoke.mjs; grep -n "s...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='tests/extension-scan.test.ts' s=open(p).read() s=s.replace('''handler({ type: "scan", tabId: 5 }, { id: env.chrome.runtime....
+[tool] status: Completed
+Failing as expected. Now the fix.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='extension/lib/scan.js' s=open(p).read() s=s.replace('''if (!sender || sender.id !== chrome.runtime.id || sender.tab) return...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='KIRO_USAGE.md' L=open(p).read().split('\n') i=next(k for k,l in enumerate(L) if l.startswith('- 29 Nov 2026: `extension` ta...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "FAIL|AssertionError|Error:" | head -20; ls docs/kiro-runs/*.log | wc -l; grep -n "76 files\|76 " README.md KIRO_USAG...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "toBe(8)\|has no open box" -B6 tests/extension-docs.test.ts | head -30; ls docs/kiro-runs | grep extension-9
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/\.length)\.toBe(8);/.length).toBe(9);/' tests/extension-docs.test.ts && sed -i 's/| 76 files in/| 77 files in/' README.md KIRO_USAGE...
+[tool] status: Completed
+Task 9 is done. `pnpm test` (92 files, 1,929 tests), `pnpm typecheck` and `pnpm secret-scan` all pass. I did not run the smoke script in a browser. I didn't edit `.kiro/agents` or commit.
+
+- **Tests first:** I added a block to `tests/extension-scan.test.ts` covering cases (a) to (g) from the task. Before the fix, three of them failed.
+- **Fix:** `createMessageHandler` in `extension/lib/scan.js` no longer refuses a sender because it has `sender.tab`. It now answers only when `sender.id` is the extension's id and `sender.url` starts with `chrome-extension://<id>/`. Content scripts and web pages are still refused.
+- **Smoke script and docs:**
+  - `scripts/qa/extension-smoke.mjs` now says in its header that it needs Chromium or Chrome for Testing, because Chrome 137 and later branded builds ignore `--load-extension`. It exits 2 with that message if the service worker doesn't appear in 15 seconds.
+  - `extension/README.md` and `docs/TESTING.md` say the same, with the `npx playwright install chromium` and `CHROME_PATH` steps.
+- **Housekeeping:**
+  - I ticked task 9 in `tasks.md` and added the dated line to `KIRO_USAGE.md`. I also added the new transcript to the extension transcript list there.
+  - The transcript count in both scorecards went from 76 to 77.
+
+I changed two existing checks in the smallest way. Existing handler tests that sent `{ id }` alone now send a `url` too, since a sender without one is now refused. `tests/extension-docs.test.ts` counted exactly 8 ticked tasks, so it now expects 9. No assertion was weakened.

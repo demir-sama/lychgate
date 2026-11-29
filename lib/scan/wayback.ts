@@ -28,17 +28,18 @@ export function wayBackCount(results: readonly LinkResult[], found: Record<strin
   return { broken: dead + drifted, dead, drifted, withWayBack };
 }
 
-/** Dead links with no snapshot and no answer yet, at most 20. Links with a snapshot count either way, so they are not asked (R6.3). */
+const hasAnswer = (state: string | undefined) => state === "done" || state === "loading" || state === "error";
+
+/** Dead links with no snapshot and no answer yet, at most `limit` (20). Links with a snapshot count either way, so they are not asked (R6.3). */
 export function wayBackTargets(results: readonly LinkResult[], lookups: Record<string, Lookup | undefined>, limit = MAX_WAYBACK_LOOKUPS): string[] {
-  const out: string[] = [];
+  const asked: string[] = [];
   for (const r of results) {
-    if (out.length >= limit) break;
-    if (!NEEDS_RESURRECTION.has(r.cls) || r.snapshot || out.includes(r.url)) continue;
-    const st = lookups[r.url]?.state;
-    if (st === "done" || st === "loading" || st === "error") continue;
-    out.push(r.url);
+    if (asked.length >= limit) break;
+    if (!NEEDS_RESURRECTION.has(r.cls) || r.snapshot || asked.includes(r.url)) continue;
+    if (hasAnswer(lookups[r.url]?.state)) continue;
+    asked.push(r.url);
   }
-  return out;
+  return asked;
 }
 
 /** The line to show, or null when nothing is broken (R6.4, R6.7). */

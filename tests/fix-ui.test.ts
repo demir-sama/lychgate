@@ -191,7 +191,8 @@ describe("the token never meets storage, cookie, URL or console (R4.4)", () => {
     expect(src).toMatch(/onClose[\s\S]*setToken\(""\)|setToken\(""\)[\s\S]*onClose/);
   });
   it("Scanner records the scan target when the scan starts and never reads the live input for the PR", () => {
-    const src = read("components/Scanner.tsx");
+    // core-rebuild task 8: the button text moved to Exports.tsx.
+    const src = read("components/Scanner.tsx") + "\n" + read("components/graveyard/Exports.tsx");
     expect(src).toMatch(/setScanTarget\(/);
     expect(src).toMatch(/<FixPanel/);
     expect(src).toMatch(/Open a pull request/);
@@ -316,10 +317,11 @@ describe("the button and the wiring (R5.9)", () => {
     expect(lookupButtonVisible({ running: false, finished: true, targets: 0 })).toBe(false);
     expect(lookupButtonVisible({ running: false, finished: true, targets: 3 })).toBe(true);
   });
-  const src = readFileSync(path.resolve("components/Scanner.tsx"), "utf8");
+  // core-rebuild task 8: the button is in Exports.tsx and the press handler in usePatchPlan.ts.
+  const src = ["components/Scanner.tsx", "components/graveyard/Exports.tsx", "components/graveyard/usePatchPlan.ts"].map((f) => readFileSync(path.resolve(f), "utf8")).join("\n");
   it("starts lookups only from the button press", () => {
     expect(src).toContain("Look for living replacements");
-    expect(src).toMatch(/onClick=\{lookForReplacements\}/);
+    expect(src).toMatch(/onLookup=\{plan\.lookForReplacements\}/);
     // the only callers of lookupMany are the press handler
     expect(src.match(/lookupMany\(/g)?.length).toBe(1);
     expect(src).toMatch(/touched/);

@@ -1,0 +1,27 @@
+I'll start by reading the spec files for this task.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate/.kiro/specs/core-rebuild && ls && grep -n "^- \[" tasks.md | head -40
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1,8p .kiro/specs/core-rebuild/tasks.md; sed -n 45,60p .kiro/specs/core-rebuild/tasks.md | cut -c1-300; pnpm vitest run tests/ship-polis...
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat tests/ship-polish-docs.test.ts; grep -n "R9\.\|R16\." .kiro/specs/core-rebuild/requirements.md | head -30
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls -d .kiro/specs/*/ | wc -l; ls .kiro/steering | wc -l; ls docs/kiro-runs | wc -l; ls -la docs/kiro-runs | grep -v '^d' | wc -l; ls .kiro/hoo...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='tests/ship-polish-docs.test.ts' s=open(p).read() s=s.replace(''' it("says IDE and Web were not used", () => { expect(card.g...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls docs/kiro-runs | wc -l; ls -t docs/kiro-runs | head -3
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/80 files in `docs\/kiro-runs\/`/79 files in `docs\/kiro-runs\/`/' README.md KIRO_USAGE.md && pnpm vitest run tests/ship-polish-docs....
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='KIRO_USAGE.md' s=open(p).read() i=s.index('## Milestone 6: core-rebuild') j=s.index('### Reviewed and changed outside Kiro'...
+[tool] status: Completed
+Task 12 is done. `pnpm test` (96 files, 2,714 tests) and `pnpm typecheck` both pass. I didn't run `secret-scan`, `build` or the bundle builds, since the task only touched tests, docs and counts.
+
+- **Tests changed:** I edited three tests in `tests/ship-polish-docs.test.ts` and left the scorecard rows alone.
+  - **IDE row:** it must say "Yes". It must name `.kiro/specs/provenance/` and `.kiro/hooks/provenance-check.kiro.hook`, and both must exist on disk. It must also say everything else is Kiro CLI. The Web row must still say "No".
+  - **Powers row:** it must say the Neon power is installed. It may say "not used" only if no transcript shows the power being consulted.
+  - **Counts:** the counts are still read from disk.
+- **Counts updated** in both scorecards, `README.md` and `KIRO_USAGE.md`: 13 specs, 51 property-test files and 79 transcripts. The 79 includes this run's own log, `20261129-163802-core-rebuild-12.log`, which already existed when I counted. A later run's log will make the transcript count stale.
+- **Tick and log line:** task 12 is ticked in `.kiro/specs/core-rebuild/tasks.md`. I added the dated line to the core-rebuild section of `KIRO_USAGE.md`, saying it was built in Kiro CLI by the gravedigger agent via `scripts/kiro/run-task.sh core-rebuild 12`.
+
+I didn't touch `.kiro/agents` and made no commit.

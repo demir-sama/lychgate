@@ -18,116 +18,156 @@ export type LinkOccurrence = {
   kind: LinkKind;
 };
 
-type Node = {
+type MdNode = {
   type: string;
   url?: string;
   value?: string;
-  children?: Node[];
-  position?: { start: { offset?: number; line: number }; end: { offset?: number } };
+  children?: MdNode[];
+  position?: { start: { offset?: number }; end: { offset?: number } };
 };
 
-/** Parse a link destination starting at `i`: returns [start,end) of the raw destination text. */
-function scanDestination(src: string, i: number, limit: number): [number, number] | null {
-  while (i < limit && /[ \t\n]/.test(src[i])) i++;
+type Span = [number, number];
+
+const BOM = 0xfeff;
+
+/** `href="https://…"` or `src='https://…'` inside a raw HTML node. */
+const HTML_LINK_ATTR = /\b(?:href|src)\s*=\s*(["'])(https?:\/\/[^"'\s<>]+)\1/gi;
+
+const isBlank = (c: string) => c === " " || c === "\t" || c === "\n";
+
+/**
+ * Locate the raw destination text of a link that starts at `from` and must end before `limit`.
+ * `<…>` destinations return the text inside the brackets. Bare destinations stop at whitespace
+ * or at the first unbalanced `)`, and a backslash escapes the next character.
+ */
+function destinationSpan(src: string, from: number, limit: number): Span | null {
+  let i = from;
+  while (i < limit && isBlank(src[i])) i++;
   if (i >= limit) return null;
+
   if (src[i] === "<") {
     const close = src.indexOf(">", i + 1);
-    if (close === -1 || close > limit) return null;
-    return [i + 1, close];
+    return close === -1 || close > limit ? null : [i + 1, close];
   }
+
   let depth = 0;
   let j = i;
-  for (; j < limit; j++) {
+  while (j < limit) {
     const c = src[j];
     if (c === "\\") {
-      j++;
+      j += 2;
       continue;
     }
+    if (/\s/.test(c)) break;
     if (c === "(") depth++;
-    else if (c === ")") {
+    if (c === ")") {
       if (depth === 0) break;
       depth--;
-    } else if (/\s/.test(c)) break;
+    }
+    j++;
   }
   return j > i ? [i, j] : null;
 }
 
-function lineAt(src: string, offset: number, lineStarts: number[]): number {
+/** Offsets at which each line begins; line N (1-based) starts at `starts[N - 1]`. */
+function lineStartsOf(src: string): number[] {
+  const starts = [0];
+  let at = src.indexOf("\n");
+  while (at !== -1) {
+    starts.push(at + 1);
+    at = src.indexOf("\n", at + 1);
+  }
+  return starts;
+}
+
+function lineOf(offset: number, starts: number[]): number {
   let lo = 0;
-  let hi = lineStarts.length - 1;
+  let hi = starts.length - 1;
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
-    if (lineStarts[mid] <= offset) lo = mid;
+    if (starts[mid] <= offset) lo = mid;
     else hi = mid - 1;
   }
   return lo + 1;
 }
 
-const HTML_ATTR = /\b(?:href|src)\s*=\s*(["'])(https?:\/\/[^"'\s<>]+)\1/gi;
-
-/** Extract every absolute http(s) link in a Markdown document with exact source spans. */
-export function extractMarkdownLinks(src: string): LinkOccurrence[] {
-  // The Markdown parser drops a leading byte-order mark and counts offsets without it; keep spans in `src` terms.
-  if (src.charCodeAt(0) === 0xfeff) return extractLinkSpans(src.slice(1)).map((o) => ({ ...o, raw: src.slice(o.start + 1, o.end + 1), start: o.start + 1, end: o.end + 1 }));
-  return extractLinkSpans(src);
+/** Destination after the `](` that follows `searchFrom`, inside the node's own span. */
+function bracketDestination(src: string, searchFrom: number, nodeEnd: number, opener: string): Span | null {
+  const at = src.indexOf(opener, searchFrom);
+  if (at === -1 || at >= nodeEnd) return null;
+  return destinationSpan(src, at + opener.length, nodeEnd);
 }
 
-function extractLinkSpans(src: string): LinkOccurrence[] {
-  const tree = fromMarkdown(src, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] }) as unknown as Node;
-  const lineStarts = [0];
-  for (let i = 0; i < src.length; i++) if (src[i] === "\n") lineStarts.push(i + 1);
+type Found = { url: string; span: Span; kind: LinkKind };
+
+/** Every candidate link a single mdast node holds, with spans in `src` terms. */
+function linksOfNode(node: MdNode, src: string, start: number, end: number): Found[] {
+  if (node.type === "link" && node.url) {
+    if (src[start] === "<" && src[end - 1] === ">") return [{ url: node.url, span: [start + 1, end - 1], kind: "autolink" }];
+    if (src[start] !== "[") return [{ url: node.url, span: [start, end], kind: "literal" }];
+    const kids = node.children ?? [];
+    const labelEnd = kids.length > 0 ? (kids[kids.length - 1].position?.end.offset ?? start + 1) : start + 1;
+    const span = bracketDestination(src, labelEnd, end, "](");
+    return span ? [{ url: node.url, span, kind: "inline" }] : [];
+  }
+  if (node.type === "image" && node.url) {
+    const span = bracketDestination(src, start + 2, end, "](");
+    return span ? [{ url: node.url, span, kind: "image" }] : [];
+  }
+  if (node.type === "definition" && node.url) {
+    const span = bracketDestination(src, start, end, "]:");
+    return span ? [{ url: node.url, span, kind: "definition" }] : [];
+  }
+  if (node.type === "html" && node.value) {
+    const found: Found[] = [];
+    for (const m of node.value.matchAll(HTML_LINK_ATTR)) {
+      const [whole, quote, url] = m;
+      const at = start + (m.index ?? 0) + whole.indexOf(url, whole.indexOf(quote));
+      if (src.startsWith(url, at)) found.push({ url: url.replace(/&amp;/g, "&"), span: [at, at + url.length], kind: "html" });
+    }
+    return found;
+  }
+  return [];
+}
+
+/** Links of a document that has no leading byte-order mark. */
+function linksWithoutBom(src: string): LinkOccurrence[] {
+  const tree = fromMarkdown(src, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] }) as unknown as MdNode;
+  const starts = lineStartsOf(src);
   const out: LinkOccurrence[] = [];
 
-  const push = (url: string, start: number, end: number, kind: LinkKind) => {
-    const canonical = canonicalUrl(url);
-    if (!canonical || start < 0 || end <= start) return;
-    out.push({ url, canonical, raw: src.slice(start, end), start, end, line: lineAt(src, start, lineStarts), kind });
-  };
+  const stack: MdNode[] = [tree];
+  const order: MdNode[] = [];
+  // Depth-first, document order, without recursion (deeply nested lists stay safe).
+  while (stack.length > 0) {
+    const node = stack.pop()!;
+    order.push(node);
+    const kids = node.children ?? [];
+    for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]);
+  }
 
-  const visit = (node: Node) => {
-    const s = node.position?.start.offset;
-    const e = node.position?.end.offset;
-    if (s !== undefined && e !== undefined) {
-      if (node.type === "link" && node.url) {
-        if (src[s] === "<" && src[e - 1] === ">") {
-          push(node.url, s + 1, e - 1, "autolink");
-        } else if (src[s] === "[") {
-          const kids = node.children ?? [];
-          const labelEnd = kids.length ? (kids[kids.length - 1].position?.end.offset ?? s + 1) : s + 1;
-          const open = src.indexOf("](", labelEnd);
-          if (open !== -1 && open < e) {
-            const span = scanDestination(src, open + 2, e);
-            if (span) push(node.url, span[0], span[1], "inline");
-          }
-        } else {
-          push(node.url, s, e, "literal");
-        }
-      } else if (node.type === "image" && node.url) {
-        const open = src.indexOf("](", s + 2);
-        if (open !== -1 && open < e) {
-          const span = scanDestination(src, open + 2, e);
-          if (span) push(node.url, span[0], span[1], "image");
-        }
-      } else if (node.type === "definition" && node.url) {
-        const colon = src.indexOf("]:", s);
-        if (colon !== -1 && colon < e) {
-          const span = scanDestination(src, colon + 2, e);
-          if (span) push(node.url, span[0], span[1], "definition");
-        }
-      } else if (node.type === "html" && node.value) {
-        HTML_ATTR.lastIndex = 0;
-        let m: RegExpExecArray | null;
-        while ((m = HTML_ATTR.exec(node.value))) {
-          const urlStart = s + m.index + m[0].indexOf(m[2], m[0].indexOf(m[1]));
-          if (src.slice(urlStart, urlStart + m[2].length) === m[2]) push(m[2].replace(/&amp;/g, "&"), urlStart, urlStart + m[2].length, "html");
-        }
-      }
+  for (const node of order) {
+    const start = node.position?.start.offset;
+    const end = node.position?.end.offset;
+    if (start === undefined || end === undefined) continue;
+    for (const { url, span, kind } of linksOfNode(node, src, start, end)) {
+      const [s, e] = span;
+      const canonical = canonicalUrl(url);
+      if (!canonical || s < 0 || e <= s) continue;
+      out.push({ url, canonical, raw: src.slice(s, e), start: s, end: e, line: lineOf(s, starts), kind });
     }
-    for (const c of node.children ?? []) visit(c);
-  };
-  visit(tree);
-  out.sort((a, b) => a.start - b.start);
-  return out;
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+
+/**
+ * Extract every absolute http(s) link in a Markdown document with exact source spans.
+ * No cap and no dedupe here: the scan sources do both.
+ */
+export function extractMarkdownLinks(src: string): LinkOccurrence[] {
+  if (src.charCodeAt(0) !== BOM) return linksWithoutBom(src);
+  // The parser drops a leading byte-order mark and counts offsets without it, so shift back into `src`.
+  return linksWithoutBom(src.slice(1)).map((o) => ({ ...o, start: o.start + 1, end: o.end + 1, raw: src.slice(o.start + 1, o.end + 1) }));
 }
 
 /** Pasted input that is not Markdown at all (one URL per line, CSV...) still works via GFM literals. */

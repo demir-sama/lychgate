@@ -1,6 +1,14 @@
 import type { LinkClass } from "../classify/classify";
 import type { RedirectHop } from "../fetch/http";
 
+/** Most links one scan checks. */
+export const MAX_LINKS = 300;
+
+export type Doc = { path: string; content: string };
+
+/** Per document path, per raw link text: when git first saw it. */
+export type DocDates = Record<string, Record<string, { date: string; exact: boolean }>>;
+
 export type ScanInput =
   | { kind: "site"; url: string; sitemap?: boolean; citeDate?: string }
   | { kind: "github"; repo: string }
@@ -8,22 +16,17 @@ export type ScanInput =
   /** Files already read from a checked-out workspace (the GitHub Action). Never accepted from the web. */
   | { kind: "docs"; docs: Doc[]; dates?: DocDates; source?: string };
 
-/** Per document path, per raw link text: when git first saw it. */
-export type DocDates = Record<string, Record<string, { date: string; exact: boolean }>>;
-
 export type Occurrence = { doc: string; line: number };
 
 export type Target = {
-  /** canonical URL (dedupe key; also what we fetch) */
+  /** Canonical URL: the de-duplication key and the address that is fetched. */
   url: string;
   occurrences: Occurrence[];
-  /** ISO date the link was cited (added), if known */
+  /** ISO date the link was cited (added), when known. */
   citeDate?: string;
   citeSource?: "git" | "user" | "none";
   citeExact?: boolean;
 };
-
-export type Doc = { path: string; content: string };
 
 export type LinkResult = {
   url: string;
@@ -39,7 +42,7 @@ export type LinkResult = {
   occurrences: Occurrence[];
   snapshot?: { timestamp: string; url: string; beforeCite: boolean };
   drift?: number;
-  /** The sentence that announced the end of the thing cited; only on a ghost caused by an epitaph. Untrusted page text. */
+  /** The sentence that announced the end of the thing cited. Only on a ghost caused by an epitaph. Untrusted page text. */
   epitaph?: string;
   rdapRegistered?: string;
   ms: number;
@@ -53,5 +56,3 @@ export type ScanEvent =
   | { type: "result"; result: LinkResult }
   | { type: "done"; summary: ScanSummary; ms: number }
   | { type: "error"; message: string };
-
-export const MAX_LINKS = 300;

@@ -211,7 +211,9 @@ export async function runLens({ chrome, fetch: doFetch, now, tabId, showLiving =
 export function createMessageHandler({ chrome, fetch: doFetch, now }) {
   return (/** @type {any} */ message, /** @type {any} */ sender, /** @type {(r: unknown) => void} */ respond) => {
     try {
-      if (!sender || sender.id !== chrome.runtime.id || sender.tab) return false;
+      // Extension pages only (a popup opened in a tab has `sender.tab`); content scripts and web pages carry another url.
+      if (!sender || sender.id !== chrome.runtime.id) return false;
+      if (typeof sender.url !== "string" || !sender.url.startsWith(`chrome-extension://${chrome.runtime.id}/`)) return false;
       if (!message || typeof message !== "object" || message.type !== "scan") return false;
       const tabId = message.tabId;
       if (typeof tabId !== "number" || !Number.isInteger(tabId) || tabId < 1) return false;

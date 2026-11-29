@@ -32,6 +32,24 @@ export function bannerText(snapshotTimestamp: string, original: string): string 
   return `Resurrected from the Internet Archive snapshot of ${snapshotDate(snapshotTimestamp)}. Original address: ${original}. This is a readable copy, not the original site.`;
 }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** `29 Sep 2000` from a 14-digit timestamp (UTC), or null. */
+export function longDate(ts: string): string | null {
+  if (typeof ts !== "string" || !TS14.test(ts)) return null;
+  const month = MONTHS[Number(ts.slice(4, 6)) - 1];
+  return month === undefined ? null : `${Number(ts.slice(6, 8))} ${month} ${ts.slice(0, 4)}`;
+}
+
+/** Plain words for a capture that is not the one asked for; null when they are the same (or unreadable). */
+export function servedNote(requested: string | undefined, served: string): string | null {
+  if (requested === undefined || requested === served) return null;
+  const a = longDate(requested);
+  const b = longDate(served);
+  if (a === null || b === null) return null;
+  return `You asked for the capture of ${a}. The archive served the nearest one it holds, from ${b}.`;
+}
+
 /** Rebuilt from validated parts, never taken from the model as given. Null when the parts are not valid. */
 function snapshotLink(m: Pick<Mirror, "snapshotTimestamp" | "original">): string | null {
   try {
@@ -221,8 +239,10 @@ export function renderHtmlPage(mirror: Mirror, opts: RenderOptions = {}): string
     const ts = mirror.snapshotTimestamp;
     const title = String(mirror.title ?? "").trim() || UNTITLED;
     const banner = bannerText(ts, mirror.original);
+    const sn = servedNote(mirror.requestedTimestamp, ts);
     const header =
-      `<header role="note" aria-label="Attribution"><p class="banner">${escapeHtml(banner)}</p>` + `${snapshotAnchor(snapshotLink(mirror))}</header>`;
+      `<header role="note" aria-label="Attribution"><p class="banner">${escapeHtml(banner)}</p>` +
+      `${sn === null ? "" : `<p class="note">${escapeHtml(sn)}</p>`}${snapshotAnchor(snapshotLink(mirror))}</header>`;
     const { parts, shortened } = fill(mirror.blocks, budgetOf(mirror, opts), "\n", (b) => htmlBlock(b, ts, 0));
     const notes: string[] = [];
     if (shortened || mirror.shortened) notes.push(`<p class="note">${SHORTENED_NOTE}</p>`);
@@ -359,7 +379,8 @@ export function renderMarkdown(mirror: Mirror, opts: RenderOptions = {}): string
     const ts = mirror.snapshotTimestamp;
     const title = String(mirror.title ?? "").trim() || UNTITLED;
     const link = snapshotLink(mirror);
-    const head = [`> ${md(bannerText(ts, mirror.original))}`, link === null ? ">" : `> [${SNAPSHOT_LINK_TEXT}](<${pct(link)}>)`].join("\n");
+    const sn = servedNote(mirror.requestedTimestamp, ts);
+    const head = [`> ${md(bannerText(ts, mirror.original))}`, link === null ? ">" : `> [${SNAPSHOT_LINK_TEXT}](<${pct(link)}>)`, ...(sn === null ? [] : [`>`, `> ${md(sn)}`])].join("\n");
     const { parts, shortened } = fill(mirror.blocks, budgetOf(mirror, opts), "\n\n", (b) => mdBlock(b, ts, 0));
     const tail: string[] = [];
     if (shortened || mirror.shortened) tail.push(md(SHORTENED_NOTE));

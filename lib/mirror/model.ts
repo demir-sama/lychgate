@@ -24,6 +24,8 @@ export type Mirror = {
   /** True when a cap of the extractor (blocks, table cells or rows) cut content (task 6). */
   shortened?: boolean;
   snapshotTimestamp: string;
+  /** The capture that was asked for, when the archive served another one (see `servedNote`). */
+  requestedTimestamp?: string;
   original: string;
   snapshotUrl: string;
 };

@@ -1,41 +1,55 @@
-/** Tiny in-memory TTL + LRU cache (per serverless instance). Stores promises so concurrent callers share one request. */
+type Entry<V> = { value: V; expiresAt: number };
+
+/**
+ * In-memory cache with a time to live and a size bound (one per serverless instance).
+ * Entries leave in least-recently-used order. It often stores promises, so concurrent
+ * callers of `wrap` share one request.
+ */
 export class TtlCache<V> {
-  private map = new Map<string, { v: V; exp: number }>();
+  /** Test helpers elsewhere (lib/archive/wayback.ts) reach this field by name to clear it, so the name stays `map`. */
+  private readonly map = new Map<string, Entry<V>>();
+
   constructor(
-    private ttlMs: number,
-    private max = 2000,
+    private readonly ttlMs: number,
+    private readonly max = 2000,
   ) {}
+
+  get size(): number {
+    return this.map.size;
+  }
+
   get(key: string): V | undefined {
-    const hit = this.map.get(key);
-    if (!hit) return undefined;
-    if (hit.exp < Date.now()) {
+    const entry = this.map.get(key);
+    if (entry === undefined) return undefined;
+    if (entry.expiresAt < Date.now()) {
       this.map.delete(key);
       return undefined;
     }
+    // Re-insert so the Map's order is least recently used first.
     this.map.delete(key);
-    this.map.set(key, hit);
-    return hit.v;
+    this.map.set(key, entry);
+    return entry.value;
   }
-  set(key: string, v: V) {
+
+  set(key: string, value: V): void {
     if (this.map.size >= this.max) {
-      const oldest = this.map.keys().next().value;
-      if (oldest !== undefined) this.map.delete(oldest);
+      const first = this.map.keys().next();
+      if (!first.done) this.map.delete(first.value);
     }
-    this.map.set(key, { v, exp: Date.now() + this.ttlMs });
+    this.map.set(key, { value, expiresAt: Date.now() + this.ttlMs });
   }
-  delete(key: string) {
+
+  delete(key: string): void {
     this.map.delete(key);
   }
-  get size() {
-    return this.map.size;
-  }
-  /** Get-or-create; failed promises are evicted so they can be retried. */
+
+  /** Return the cached value, or make, store and return one. A rejected promise is dropped so the next call retries. */
   wrap(key: string, make: () => V): V {
-    const hit = this.get(key);
-    if (hit !== undefined) return hit;
-    const v = make();
-    this.set(key, v);
-    if (v instanceof Promise) v.catch(() => this.delete(key));
-    return v;
+    const cached = this.get(key);
+    if (cached !== undefined) return cached;
+    const value = make();
+    this.set(key, value);
+    if (value instanceof Promise) value.catch(() => this.delete(key));
+    return value;
   }
 }

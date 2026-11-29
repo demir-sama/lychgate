@@ -1,0 +1,62 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls lib/classify tests | head -150 && wc -l lib/classify/* tests/fixtures/classify-oracle.ts && git status --short | head && grep -c "" tests/f...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat lib/classify/classify.ts lib/classify/html.ts lib/classify/signals.ts && sed -n 1,60p tests/fixtures/classify-oracle.ts && sed -n 1,40p te...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && for m in classify/signals classify/html classify/classify; do echo "== $m"; node -e ' const b=require("./tests/fixtures/core-rebuild-baseline....
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n -B2 -A12 -iE "host" tests/epitaph.test.ts | head -50; grep -n "readFileSync\|vine" tests/epitaph-analyze.test.ts | head; sed -n 1,25p ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && mkdir -p /tmp/core-rebuild/lib/classify && for f in classify html signals; do git show HEAD:lib/classify/$f.ts > /tmp/core-rebuild/lib/classif...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > /tmp/gen.mjs <<'EOF' import { readFileSync, writeFileSync } from "node:fs"; const r = JSON.parse(readFileSync("/tmp/rec.json", "utf8"));...
+[tool] status: Completed
+Fix the failing pin test (not old code). See failures.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && npx vitest run tests/pin-classify.test.ts 2>&1 | grep -E "FAIL|AssertionError|Error:|expected" | cut -c1-260 | head -40
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='tests/pin-classify.test.ts' s=open(p).read() s=s.replace('fc.property(evidence, (ev) => expect(classify(ev)).toEqual(orac...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/"geocities", "twitter", /"geocities", /' tests/pin-classify.test.ts && cat > tests/_t.test.ts <<'EOF' import { it } from "vitest"; i...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && npx vitest run 2>&1 | grep -E "FAIL|Test Files|Tests " | cut -c1-200
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "Tokenizer" -A60 lib/mirror/extract.ts | head -150; grep -rn "classify/html\|classify/signals" lib app components packages action/src ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && f=node_modules/htmlparser2/dist/commonjs/Parser.js; grep -n "openImpliesClose" -B2 -A12 $f | sed -n 1,80p; grep -n "onopentagname\|onclosetag\...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && d=$(dirname $(node -e 'console.log(require.resolve("htmlparser2"))')); ls $d; f=$d/Parser.js; grep -n "openImpliesClose = " -A40 $f | head -70...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && d=$(dirname $(node -e 'console.log(require.resolve("htmlparser2"))')); sed -n 1,16p $d/Parser.js; sed -n 57,110p $d/Parser.js; grep -n "isInFo...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -rn "PARKED_PATTERNS\|PARKING_HOSTS\|EPITAPH_PHRASES" --include=*.ts --include=*.tsx --include=*.mjs --include=*.json . 2>/dev/null | gre...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git diff --stat HEAD -- lib/classify | tail -1; mkdir -p /tmp/core-rebuild/lib/classify && cp lib/classify/*.ts /tmp/core-rebuild/lib/classify...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > lib/classify/signals.ts <<'EOF' /** Hosts that only ever serve domain-sale / parking pages. */ export const PARKING_HOSTS = [ "sedo.com"...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > lib/classify/classify.ts <<'EOF' import type { FetchErrorKind } from "../fetch/http"; /** DNS failure codes that mean the name has no ad...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (pnpm action:build && pnpm mcp:build) 2>&1 | tail -4; git status --short | head -20; npx vitest run 2>&1 | grep -E "FAIL|Test Files|Tests |exp...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/fast-check in 45 test files/fast-check in 46 test files/; s/| 72 files in `docs\/kiro-runs\/`/| 73 files in `docs\/kiro-runs\/`/' RE...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -c "core-rebuild\` task 3" KIRO_USAGE.md; git diff --stat KIRO_USAGE.md README.md | tail -3
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && timeout 280 pnpm build 2>&1 | tail -6
+[tool] status: Completed
+`core-rebuild` task 3 is done. `pnpm test` (89 files, 1,816 tests), `pnpm typecheck`, `pnpm secret-scan` and `pnpm build` all pass.
+
+- **Pin test:** `tests/pin-classify.test.ts` has 33 tests: 17 fast-check properties and 8 tables recorded from the old code. The tables cover 16 pages (including the Vine and farewell fixtures), 25 evidence objects and the signal functions. Before I removed the old files, every test passed except the 512 KB timing checks below.
+- **Rewritten:** `lib/classify/html.ts`, `signals.ts` and `classify.ts`, with the same exports and messages. The old files are copied to `/tmp/core-rebuild/lib/classify/`. I rebuilt both bundles (`action/dist/index.js` changed).
+- **Two defects in the old code:** the old code failed two of the 512 KB timing checks that R8.4 and R8.5 require.
+  - `parseHtml` took 0.7 to 1.7 s on 512 KB of nested tags.
+  - `detectParked` took about 4 s on a page that repeats "dan.com ".
+  - The new `parseHtml` uses the htmlparser2 Tokenizer with its own array stack. The `dan-com` and `bodis` patterns are matched line by line, so they stay linear.
+  - The two old `.*` regexes stay in `PARKED_PATTERNS` for the record.
+- **Not clean-room:** I read all three old files in full before writing the new ones. This is recorded in the `KIRO_USAGE.md` line.
+- **Counts and records:**
+  - I moved the scorecard counts in `README.md` and `KIRO_USAGE.md` to 46 property-test files and 73 transcripts, because two existing docs tests check them against the disk.
+  - Task 3 is ticked in `tasks.md`.
+  - The `KIRO_USAGE.md` line says it was built in Kiro CLI by the gravedigger agent via `scripts/kiro/run-task.sh core-rebuild 3`.
+  - No pre-existing tests were touched, and I did not commit.

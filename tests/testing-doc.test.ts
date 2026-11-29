@@ -51,7 +51,8 @@ describe("content copied from the product (R8.2, R8.3)", () => {
     expect(doc).toContain("The token passes through the Lychgate server for this one request and is not stored.");
   });
   it("lists the keys the Scanner binds", () => {
-    const scanner = readFileSync(path.join(root, "components/Scanner.tsx"), "utf8");
+    // core-rebuild task 8: the key handler moved to useGraveKeys.ts.
+    const scanner = readFileSync(path.join(root, "components/Scanner.tsx"), "utf8") + readFileSync(path.join(root, "components/graveyard/useGraveKeys.ts"), "utf8");
     expect(scanner).toContain('e.key === "s"');
     for (const k of ["/", "j", "k", "Enter", "s", "Esc"]) expect(doc).toContain(`\`${k}\``);
   });
