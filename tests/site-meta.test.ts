@@ -89,11 +89,11 @@ describe("robots and sitemap (R2.5, R2.6)", () => {
     expect(rule.disallow).toEqual(["/r/", "/api/", "/mirror/"]);
     expect(r.sitemap).toBe(`${SITE_URL}/sitemap.xml`);
   });
-  it("lists the home page only", async () => {
+  it("lists the home page and the privacy page", async () => {
     const { default: sitemap } = await import("../app/sitemap");
     const { SITE_URL } = await import("../lib/site");
     const s = sitemap();
-    expect(s.map((e) => e.url)).toEqual([`${SITE_URL}/`]);
+    expect(s.map((e) => e.url)).toEqual([`${SITE_URL}/`, `${SITE_URL}/privacy`]);
   });
 });
 

@@ -10,7 +10,7 @@ const pkg = JSON.parse(read("package.json")) as { scripts: Record<string, string
 const usage = read("KIRO_USAGE.md");
 const tasks = read(".kiro/specs/publish-prep/tasks.md");
 
-const HEADINGS = ["Before you start", "Publish the GitHub Action", "Publish the MCP server to npm", "After publishing", "Undo"];
+const HEADINGS = ["Before you start", "Publish the GitHub Action", "Publish the MCP server to npm", "Publish the Graveyard Lens", "After publishing", "Undo"];
 
 function section(name: string): string {
   const parts = doc.split(/^## /m).slice(1);
@@ -86,6 +86,20 @@ describe("npm steps (R9.4, R5.7)", () => {
     expect(s).toMatch(/package `name`/);
     expect(s).toMatch(/README/);
     expect(s).toMatch(/test constant/);
+  });
+});
+
+describe("Graveyard Lens steps (store-prep R3.4)", () => {
+  const s = section("Publish the Graveyard Lens");
+  it("covers Chrome, Edge and Firefox, marks owner steps, and says nothing was submitted", () => {
+    expect(s.length).toBeGreaterThan(0);
+    for (const w of ["Chrome Web Store", "$5", "Edge Add-ons", "Firefox", "AMO", "pnpm extension:build", "pnpm extension:build:firefox", "extension/store-listing.md", "/privacy", "web-ext lint"]) {
+      expect(s, w).toContain(w);
+    }
+    expect((s.match(/Owner step/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(s).toMatch(/nothing (has been|was) submitted/i);
+    expect(s).toMatch(/source code[^.\n]*not needed|not needed[^.\n]*source code/i);
+    expect(s.toLowerCase()).toContain("undo");
   });
 });
 
