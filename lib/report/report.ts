@@ -23,6 +23,8 @@ const ResultSchema = z.object({
   snapshot: z.object({ timestamp: z.string().max(20), url: Url, beforeCite: z.boolean() }).optional(),
   drift: z.number().min(0).max(1).optional(),
   rdapRegistered: z.string().max(40).optional(),
+  /** The sentence a ghost page used to announce its end. Untrusted page text: render as text only. */
+  epitaph: z.string().max(300).optional(),
 });
 
 export type SharedResult = z.infer<typeof ResultSchema>;
@@ -60,6 +62,7 @@ export function toShared(r: LinkResult): SharedResult {
     snapshot: r.snapshot,
     drift: r.drift,
     rdapRegistered: r.rdapRegistered,
+    epitaph: r.cls === "ghost" ? r.epitaph?.slice(0, 300) : undefined,
   };
 }
 
