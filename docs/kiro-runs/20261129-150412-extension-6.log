@@ -1,0 +1,31 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls extension extension/lib extension/dist scripts; cat scripts/extension-build.mjs; cat extension/lib/config.js; sed -n 1,60p tests/extension-...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 60,200p tests/extension-zip.test.ts; cat extension/lib/scan.js; cat extension/popup.js | head -80; grep -rhn "https\?://" extension --i...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > tests/extension-docs.test.ts <<'EOF' import { describe, it, expect } from "vitest"; import { readFileSync, existsSync, readdirSync } fro...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > extension/PRIVACY.md <<'EOF' # Lychgate Graveyard Lens: privacy Only the link addresses on this page are sent to Lychgate. Not the page ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/"the server fetches the linked pages itself"/"server fetches the linked pages itself"/; s/"hosting logs"/"platform'"'"'s own logs ar...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "FAIL|Error|expected" | head
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/| 63 files in `docs\/kiro-runs\/`/| 64 files in `docs\/kiro-runs\/`/' README.md KIRO_USAGE.md && python3 - <<'EOF' p='KIRO_USAGE.md'...
+[tool] status: Completed
+Task 6 is done. `pnpm test` passes (1616 tests) and `pnpm typecheck` is clean. `pnpm secret-scan` still reports the same 4 findings as the earlier tasks. They are in the resurrection task 2 transcript, and none are in this task's files.
+
+- **New files:** `extension/PRIVACY.md` and `extension/README.md`. Both are covered by the new `tests/extension-docs.test.ts`.
+- **Tests:** `tests/extension-docs.test.ts` was written first and failed before the docs existed. It checks:
+  - the privacy sentence and each R10.1 statement;
+  - the data claims against `scan.js`, `urls.js` and the manifest;
+  - the README contents;
+  - that the package has no eval-like API, string timers, remote scripts or `http:` addresses;
+  - that every `https://` address is the Lychgate origin or Wayback.
+
+  I also added a package-contents block to `tests/extension-zip.test.ts`: exact R9.3 file list, no `.d.ts`, dotfile, test or README, and no secret patterns.
+- **Zip:** rebuilt with `pnpm extension:build`. It now holds `PRIVACY.md`, and the existing "committed zip equals a fresh build" test passes.
+- **Bookkeeping:** I ticked task 6 in `.kiro/specs/extension/tasks.md` and added the dated line to the "Milestone 6: extension" section of `KIRO_USAGE.md`. The transcript count in both scorecards went from 63 to 64 so `tests/ship-polish-docs.test.ts` stays green.
+
+I did not touch `.kiro/agents` or commit.

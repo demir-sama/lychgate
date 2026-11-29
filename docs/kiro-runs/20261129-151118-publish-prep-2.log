@@ -1,0 +1,48 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat packages/lychgate-mcp/package.json packages/lychgate-mcp/README.md scripts/secret-scan.mjs tests/mcp-package.test.ts; ls packages/lychgate...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "registerTool" -A1 packages/lychgate-mcp/src/server.ts | grep '"'; grep -rn "process.env\|300\|120\|MAX_LINKS\|TIMEOUT" packages/lychg...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > tests/mcp-readme.test.ts <<'EOF' import { readFileSync } from "node:fs"; import path from "node:path"; import { describe, expect, it } f...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' import re,json s=open('scripts/secret-scan.mjs').read() m=re.search(r'const RULES = \[.*?\n\];\nconst ALLOW = \[.*?\];\n',s,...
+[tool] status: Completed
+My test's regex is too narrow for how the script filters the env. I'll relax the assertion to match the script's actual `/TOKEN/i` check.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's|expect(src).toMatch(/delete\\s+env\\\[\|filter/);|expect(src).toMatch(/!\\/TOKEN\\/i\\.test\\(k\\)/);|' tests/mcp-pack.test.ts && gr...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm -s vitest run 2>&1 | grep -E "FAIL|✗|×|AssertionError|Error:" | head -10
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/fast-check in 42 test files/fast-check in 43 test files/' README.md KIRO_USAGE.md && pnpm -s vitest run tests/ship-polish-docs.test....
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git diff --stat README.md KIRO_USAGE.md; grep -n "fast-check\|kiro-runs\|toBe(" tests/ship-polish-docs.test.ts | head -20; ls docs/kiro-runs |...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/| 66 files in `docs\/kiro-runs\/`/| 67 files in `docs\/kiro-runs\/`/' README.md KIRO_USAGE.md && pnpm -s vitest run tests/ship-polis...
+[tool] status: Completed
+Now tick the task, add the usage line, and run the full checks.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='.kiro/specs/publish-prep/tasks.md' s=open(p).read() s=s.replace("- [ ] 2. MCP package readiness.","- [x] 2. MCP package r...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "publish-prep. task [12]" KIRO_USAGE.md | cut -c1-60; grep -c "Built in Kiro CLI by the gravedigger agent via .scripts/kiro/run-task.s...
+[tool] status: Completed
+Task 2 of `publish-prep` is done. `pnpm test` (1669 tests) and `pnpm typecheck` pass, and `pnpm mcp:build` and `pnpm pack-check` pass too. `pnpm secret-scan` still fails, with the same 4 findings in `docs/kiro-runs/rec/resurrection-2.typescript` and its log that were there before. None of them are in files from this task.
+
+**Tests (written first, seen failing)**
+- `tests/mcp-package.test.ts` has a new block for R5.
+- `tests/mcp-readme.test.ts` is new and covers R6.
+- `tests/mcp-pack.test.ts` is new and covers R7. It has fast-check properties on `checkPackList`, a missing-`dist` case, a check that no `TOKEN` variable reaches the child, and a check that the script never publishes.
+
+**Changes**
+- `packages/lychgate-mcp`:
+  - `package.json` follows the design block: `files` is now `dist`, `README.md` and `LICENSE`, and `publishConfig` is public with provenance.
+  - `LICENSE` is a copy of the root one.
+  - The README opens with the `npx -y lychgate-mcp` snippet, then a Tools list, a Security section and a "Build from a checkout" section. The repo-only sentence is gone.
+- `scripts/secret-rules.mjs` now holds the secret rules, and `scripts/secret-scan.mjs` imports them. A planted token is flagged the same way as before.
+- `scripts/pack-check.mjs` is new and exports `checkPackList`. `pack-check` is added to the root `package.json` scripts.
+- `.kiro/specs/publish-prep/tasks.md` has task 2 ticked.
+- `KIRO_USAGE.md` has the dated line for `scripts/kiro/run-task.sh publish-prep 2`. It records the `npm view` E404 results for both names as my reading, not a reservation.
+
+**Notes**
+- The README lists six tools, not the five the spec text names, because `server.ts` registers six and the test compares against it.
+- No existing assertion in `tests/mcp-package.test.ts` changed.
+- I raised the scorecard counts in `README.md` and `KIRO_USAGE.md` to 43 property-test files and 67 transcripts. `tests/ship-polish-docs.test.ts` was failing until I did.
+- The new line in `KIRO_USAGE.md` is on its own line after the task 1 line. Nothing was committed or published.

@@ -1,0 +1,45 @@
+[tool] Reading listing publish-prep, requirements.md:1, design.md:1, tasks.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat action.yml scripts/action-build.mjs .github/workflows/ci.yml .github/workflows/lychgate.yml && ls action/src docs tests | head -150 && gre...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -rn "270\|BUDGET\|MAX_LINKS\|process.exit\|exitCode" action/src lib/scan/*.ts | head -20; grep -n "KIRO_USAGE\|Milestone 6" tests/ship-po...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -rn "270" lib app action/src --include=*.ts | head -5; sed -n 60,100p action/src/run.ts; sed -n 100,175p tests/ship-polish-docs.test.ts; ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > tests/action-publish.test.ts <<'EOF' import { spawnSync } from "node:child_process"; import { existsSync, mkdtempSync, readFileSync, rmS...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' import re p='action.yml' s=open(p).read() s=re.sub(r'^description: .*$', "description: Find dead, drifted and hijacked links...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='README.md' s=open(p).read() old="The run exits 1 when at least one link has a class listed in `fail-on`" i=s.index(old) s...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git status --short action; python3 - <<'EOF' p='.kiro/specs/publish-prep/tasks.md' s=open(p).read() s=s.replace("- [ ] 1. Action readiness.","...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "FAIL|✗|AssertionError|Error:" | head -20; git stash -q; pnpm vitest run tests/wayback-count.test.ts 2>&1 | tail -6...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/| 65 files in `docs\/kiro-runs\/`/| 66 files in `docs\/kiro-runs\/`/' README.md KIRO_USAGE.md && for i in 1 2; do pnpm test 2>&1 | g...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 95,130p tests/wayback-count.test.ts; grep -n "wayBackLine" -A14 lib/scan/wayback.ts | head -40; pnpm vitest run tests/wayback-count.tes...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && for i in 1 2 3 4; do pnpm vitest run tests/wayback-count.test.ts 2>&1 | grep -E "Counterexample|Expected|Received|toBe|Tests " | head -6; done...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && for i in 1 2 3 4 5 6; do pnpm vitest run tests/wayback-count.test.ts --reporter=verbose 2>&1 | grep -B2 -A12 -E "Counterexample" | head -30; d...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='tests/wayback-count.test.ts' s=open(p).read() s=s.replace("if (broken === 0) return expect(line).toBeNull();","if (broken...
+[tool] status: Completed
+Task 1 of `publish-prep` is done. `pnpm test` passed three times in a row (1650 tests), and `pnpm typecheck` is clean. `pnpm secret-scan` still reports 4 findings, all in the older `docs/kiro-runs/rec/resurrection-2.typescript` transcript, and none in this task's files. I ran no commit, publish, tag or workflow, and I did not touch `.kiro/agents`.
+
+The two new test files failed before the code existed (no `docs/ACTION.md`, no `release.yml`) and pass now.
+
+- **`action.yml`:** the description is now 99 characters, down from about 140, which is under the Marketplace limit of 125.
+- **`scripts/action-build.mjs`:** it now takes its output directory from `LYCHGATE_ACTION_OUT` and defaults to `action/dist`. The committed bundle is byte-identical, and `git status action` is clean.
+- **`docs/ACTION.md`:** I wrote it with the seven required headings and linked it from the README's GitHub Action section. The dogfood workflow still checks it.
+- **`.github/workflows/release.yml`:** it runs only on `workflow_dispatch` with a `version` input and has `contents: read` as its only permission. The input goes through `env` and a regex check, and it can't tag, release or publish.
+- **`tests/action-publish.test.ts` and `tests/release-workflow.test.ts`:** these hold the new checks for R1 to R4.
+- **`tasks.md` and `KIRO_USAGE.md`:** task 1 is ticked, and `KIRO_USAGE.md` has the new "Milestone 6: publish-prep" section with this task's line.
+
+Three things differ from the spec or from what you might expect:
+- **Time budget:** `docs/ACTION.md` says the Action stops after 240 s, because `action/src/run.ts` uses 240 s, not the 270 s that R3.4 names (270 s is the website's budget). The test reads the number from the code.
+- **Transcript count:** the transcript count in both scorecards went from 65 to 66, because this run added a log, which R10.3 requires.
+- **Flaky test fix:** `tests/wayback-count.test.ts` (from epitaph task 9) failed on some random seeds, on input `[0,0,0]`. The property returned the result of `expect(...)` for the zero-links case. I changed it to assert and then `return`. No product code changed.
+
+`docs/PUBLISHING.md` is only mentioned in a comment in `release.yml`. Task 3 creates it.
