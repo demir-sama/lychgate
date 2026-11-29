@@ -18,6 +18,7 @@ Each grave shows cause of death, evidence, confidence and the Wayback Machine sn
 
 **Live:** https://lychgate-taupe.vercel.app
 **Demo video:** https://www.youtube.com/watch?v=PhRWQrvAeDo
+**A real Fix it pull request:** https://github.com/demir-sama/awesome-css/pull/1 (opened from the live site, 29 Nov 2026, on a fork of [sotayamashita/awesome-css](https://github.com/sotayamashita/awesome-css): 18 dead links replaced with Wayback snapshots, one file)
 
 ## Status: milestone 3
 
