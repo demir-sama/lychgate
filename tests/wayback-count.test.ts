@@ -110,7 +110,10 @@ describe("the line (R6.2, R6.4, R6.7)", () => {
         const broken = dead + drifted;
         const withWayBack = Math.min(w, broken);
         const line = wayBackLine({ broken, dead, drifted, withWayBack });
-        if (broken === 0) return expect(line).toBeNull();
+        if (broken === 0) {
+          expect(line).toBeNull();
+          return;
+        }
         expect(line).not.toContain("%");
         expect(line).toBe(
           drifted > 0

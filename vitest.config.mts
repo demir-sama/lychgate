@@ -6,6 +6,7 @@ export default defineConfig({
   // tsconfig keeps jsx as "preserve" for Next; tests render components with the automatic runtime.
   oxc: { jsx: { runtime: "automatic" } },
   test: {
+    globalSetup: ["tests/setup/extension-assets.ts"],
     include: ["tests/**/*.test.ts"],
     environment: "node",
     coverage: {

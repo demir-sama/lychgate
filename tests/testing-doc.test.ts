@@ -20,6 +20,7 @@ const HEADINGS = [
   "9. Daylight and sound",
   "10. A phone-sized window",
   "11. Resurrect a readable copy",
+  "12. The Graveyard Lens",
   "Checks that need the owner",
 ];
 
