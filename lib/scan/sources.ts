@@ -1,6 +1,6 @@
 import { parseHtml } from "../classify/html";
 import { extractMarkdownLinks } from "../extract/markdown";
-import { safeFetch, type SafeFetchOptions } from "../fetch/http";
+import { classifyError, safeFetch, type SafeFetchOptions } from "../fetch/http";
 import { citeDatesFromHistory, fetchRaw, GitHubClient, parseRepoInput, RateLimitError } from "../github/repo";
 import { canonicalUrl } from "../util/url";
 import { MAX_LINKS, type Doc, type DocDates, type Target } from "./types";
@@ -127,11 +127,18 @@ export function parseSitemap(xml: string): { pages: string[]; sitemaps: string[]
 
 const MAX_SITEMAP_PAGES = 12;
 
-async function getText(url: string, deps: Deps): Promise<{ body: string; finalUrl: string } | null> {
+async function getText(url: string, deps: Deps, onFail?: (f: PageFailure) => void): Promise<{ body: string; finalUrl: string } | null> {
   const r = await safeFetch(url, { ...deps, readBody: true, maxBytes: 2 * 1024 * 1024 });
-  if (r.status !== 200) return null;
+  if (r.status !== 200) {
+    onFail?.({ page: url, kind: "http", reason: `HTTP ${r.status}` });
+    return null;
+  }
   return { body: r.body ?? "", finalUrl: r.finalUrl };
 }
+
+type PageFailure = { page: string; kind: string; reason: string };
+
+export const REFUSED_MESSAGE = "Lychgate won't fetch private or internal addresses, so it never opened that page.";
 
 /** A website page (its links), or a sitemap (links on up to 12 of its pages). */
 export async function collectSite(input: string, opts: { sitemap?: boolean; citeDate?: string } = {}, deps: Deps = {}, onStatus?: (m: string) => void): Promise<Collected> {
@@ -159,12 +166,16 @@ export async function collectSite(input: string, opts: { sitemap?: boolean; cite
   if (!pages.length) throw new Error("Couldn't read any pages from that sitemap.");
 
   const map = new Map<string, Target>();
+  const failures: PageFailure[] = [];
+  let pagesRead = 0;
   for (const page of pages) {
     onStatus?.(`Reading links on ${page}…`);
     let got: { body: string; finalUrl: string } | null = null;
     try {
-      got = await getText(page, deps);
+      got = await getText(page, deps, (f) => failures.push(f));
     } catch (err) {
+      const c = classifyError(err);
+      failures.push({ page, kind: c.kind, reason: c.message });
       warnings.push(`Couldn't read ${page}: ${(err as Error).message}`);
       continue;
     }
@@ -172,6 +183,7 @@ export async function collectSite(input: string, opts: { sitemap?: boolean; cite
       warnings.push(`Couldn't read ${page} (non-200).`);
       continue;
     }
+    pagesRead++;
     const info = parseHtml(got.body, got.finalUrl);
     for (const href of info.links) {
       const c = canonicalUrl(href);
@@ -180,6 +192,10 @@ export async function collectSite(input: string, opts: { sitemap?: boolean; cite
       if (!t.occurrences.some((o) => o.doc === page)) t.occurrences.push({ doc: page, line: 0 });
       map.set(c, t);
     }
+  }
+  if (!pagesRead && failures.length) {
+    if (failures.every((f) => f.kind === "ssrf")) throw new Error(REFUSED_MESSAGE);
+    throw new Error(`Lychgate couldn't read that page (${failures[0].reason}).`);
   }
   if (!map.size) throw new Error("No links found on that page.");
   return finish(map, new URL(start).hostname, [], warnings);
