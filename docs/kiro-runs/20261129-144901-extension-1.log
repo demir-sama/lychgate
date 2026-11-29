@@ -1,0 +1,46 @@
+[tool] Reading listing extension, tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat app/api/replacement/route.ts && sed -n 1,80p tests/helpers.ts && sed -n 1,60p tests/route.test.ts && ls lib lib/scan lib/util && cat lib/u...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat lib/scan/analyze.ts | head -120 && cat lib/scan/types.ts && sed -n 1,60p lib/util/url.ts && grep -n "readCapped\|Content-Length\|content-l...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 120,260p lib/scan/analyze.ts; sed -n 1,80p app/api/fix/route.ts; grep -n "sealed" lib/scan/engine.ts | head; grep -n "KIRO_USAGE\|Miles...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && mkdir -p lib/check && cat > lib/check/cors.ts <<'EOF' /** Cross-origin rules for POST /api/check. A courtesy for browsers, not authentication ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > tests/check-cors.test.ts <<'EOF' import { describe, expect, it, vi } from "vitest"; import fc from "fast-check"; vi.mock("@neondatabase/...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i '/\[` ${EXT}`, null\],/d' tests/check-cors.test.ts && pnpm test 2>&1 | tail -15; pnpm typecheck 2>&1 | tail -15; pnpm secret-scan 2>&1 ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git stash -q && pnpm vitest run tests/ship-polish-docs.test.ts 2>&1 | grep -E "FAIL|Tests|expected" | head; git stash pop -q; pnpm vitest run ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git stash list; git status | head -20; grep -c '^<<<<<<<\|^>>>>>>>\|^=======' KIRO_USAGE.md README.md; git diff --stat stash@{0}^ stash@{0} | ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git checkout HEAD -- KIRO_USAGE.md README.md && git status --short && git stash list && grep -c '^<<<<<<<' KIRO_USAGE.md README.md; grep -n "M...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/ship-polish-docs.test.ts 2>&1 | grep -E "expected|FAIL" ; sed -n 60,100p tests/ship-polish-docs.test.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/fast-check in 34 test files/fast-check in 36 test files/' README.md KIRO_USAGE.md && sed -i 's/^- \[ \] 1\. `POST \/api\/check`/- [x...
+[tool] status: Completed
+Transcripts on disk are now 59 (this run's log). Updating that count too.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/| 58 files in `docs\/kiro-runs\/`/| 59 files in `docs\/kiro-runs\/`/' README.md KIRO_USAGE.md && pnpm test 2>&1 | grep -E "FAIL|Test...
+[tool] status: Completed
+Task 1 of the extension spec is done. `pnpm test` passes (69 files, 1456 tests) and `pnpm typecheck` is clean. `pnpm secret-scan` still reports 4 findings, all in the older `docs/kiro-runs/rec/resurrection-2.typescript` transcript, none in this task's files.
+
+**Added**
+- `lib/check/cors.ts`: `extensionOrigin`, `corsHeaders`, `PREFLIGHT_HEADERS` and `refusal`.
+- `lib/check/check.ts`: `toCheckResult` and `checkUrls`, built on `analyzeTarget` with one `ScanContext`.
+- `app/api/check/route.ts`: `OPTIONS` and `POST` with the `check` limiter bucket, 256 KB cap, strict schema, 50 s budget and a static 500.
+- `tests/check-cors.test.ts`, `tests/check-engine.test.ts` and `tests/check-route.test.ts`.
+- Task 1 is ticked in `tasks.md`.
+- A "Milestone 6: extension" section in `KIRO_USAGE.md` with the dated line.
+- The property-test count in both scorecards went from 34 to 36, and the transcript count from 58 to 59, because `tests/ship-polish-docs.test.ts` checks them against the disk.
+
+**Not strictly test-first.** I wrote the route and engine code before the tests, so I never saw the new tests fail first. The one failure on the first run was a test case of mine, not the code: Headers trims a leading space, so I removed that case.
+
+**A mistake of mine, since repaired.**
+- While checking whether the scorecard failure existed before my change, I ran `git stash` followed by `git stash pop`. There were no local tracked changes, so nothing new was stashed. The pop applied an older stash (`stash@{0}`, "WIP on docs-video") and left merge conflicts in `README.md` and `KIRO_USAGE.md`.
+- I restored both files with `git checkout HEAD -- <file>`, then redid my edits.
+- The old stash entry is still in the stash list and I did not change it. If you expected something in `README.md` or `KIRO_USAGE.md` that is not there, it may be in that stash.
+
+No `.kiro/agents` file was edited and nothing was committed.
