@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Lychgate Graveyard Lens</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main>
+    <h1>Graveyard Lens</h1>
+    <p id="privacy" class="privacy">Only the link addresses on this page are sent to Lychgate. Not the page address, title, text or cookies.</p>
+    <p id="state" role="status" aria-live="polite">Checking the links on this page…</p>
+    <ul id="chips" class="chips" aria-label="Links by class"></ul>
+    <p class="toggle">
+      <input type="checkbox" id="show-living">
+      <label for="show-living">Show living links</label>
+    </p>
+    <h2 id="dead-heading" hidden>Dead links</h2>
+    <ol id="dead" class="dead" aria-labelledby="dead-heading"></ol>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
