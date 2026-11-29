@@ -1,0 +1,55 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git status --short | head; ls components/graveyard tests | head -120; cat app/api/report/route.ts; grep -n "epitaph" -r lib components app pac...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat lib/report/report.ts; cat components/graveyard/GraveCard.tsx; sed -n 120,215p components/graveyard/Seance.tsx; ls app/r/*; cat packages/ly...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 150,260p packages/lychgate-mcp/src/tools.ts; cat app/r/*/page.tsx | head -150; ls components; sed -n 1170,1200p app/globals.css; grep -...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat components/ReportView.tsx; sed -n 1,30p tests/fix-ui.test.ts; cat vitest.config.* ; grep -n "toShared" -r components app lib | head; ls /w...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 120,165p lib/classify/signals.ts; sed -n 1,60p tests/helpers.ts; grep -n "ghost" tests/epitaph-analyze.test.ts | head -5; cat tsconfig....
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > tests/epitaph-ui.test.ts <<'EOF' import { readFileSync } from "node:fs"; import path from "node:path"; import { createElement } from "re...
+[tool] status: Completed
+Add MCP tests.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat >> tests/mcp-tools.test.ts <<'EOF' describe("mcp tools: epitaph quote (epitaph R7.6, R8.1)", () => { const farewell = html("<p>Dear Vine C...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' import re def sub(p,a,b,c=1): s=open(p).read() assert a in s,(p,a) open(p,'w').write(s.replace(a,b,c)) # report p='lib/re...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's#^import { SpiritIcon } from "./icons";#import { SpiritIcon } from "./icons";\nimport { LastWords } from "./LastWords";#' components/...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat >> app/globals.css <<'EOF' /* Its last words: the sentence a ghost page used to announce its end (existing tokens only). */ .last-words { ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='vitest.config.ts' s=open(p).read() s=s.replace(' test: {',' // tsconfig keeps jsx as "preserve" for Next; tests render co...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='vitest.config.mts' s=open(p).read() s=s.replace(' test: {',' // tsconfig keeps jsx as "preserve" for Next; tests render c...
+[tool] status: Completed
+Now bundles and full gate.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm action:build 2>&1 | tail -3; pnpm mcp:build 2>&1 | tail -3; pnpm test 2>&1 | tail -15; pnpm typecheck 2>&1 | tail -5; pnpm secret-scan 2>...
+[tool] status: Completed
+[tool] Running: cd /workspace/qa-tools && sed -n 1,60p fixpanel.mjs; ls; ls /workspace/hackathons/kiroween/lychgate/node_modules | grep -i -E "playwright|axe"
+[tool] status: Completed
+[tool] status: Failed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm build 2>&1 | tail -6; (nohup pnpm exec next start -p 3321 > /tmp/next4.log 2>&1 &); sleep 5; tail -3 /tmp/next4.log
+[tool] status: Completed
+[tool] Running: cd /workspace/qa-tools && cat > epitaph4.mjs <<'EOF' import { chromium } from 'playwright-core'; import AxeSource from 'axe-core'; const base = process.argv[2] || 'http://localhost:3321'; ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pkill -f "next start -p 3321"; { cat <<'EOF' # epitaph task 4: browser pass (Playwright + axe, production build, /api/scan mocked) Script: /wo...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git status --short; ls docs/kiro-runs | grep browser | tail -2; grep -c "epitaph. task 4" KIRO_USAGE.md
+[tool] status: Completed
+Nothing after the kill ran. Redoing it without `pkill`.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && { cat <<'EOF' # epitaph task 4: browser pass (Playwright + axe, production build, /api/scan mocked) Script: /workspace/qa-tools/epitaph4.mjs. ...
+[tool] status: Completed
+Epitaph task 4 is done. `pnpm test` (568 tests), `pnpm typecheck` and `pnpm secret-scan` all pass. Nothing is committed.
+
+- **Quotation:** a new `components/graveyard/LastWords.tsx` shows the sentence under "Its last words". It appears only for a ghost with an `epitaph`, is rendered as text, and escapes markup. `GraveCard` shows it in the evidence list and `Seance` shows it in the "now" pane. The shared report page picks it up because `ReportView` renders both of those. The CSS uses existing tokens only. I named the class `.last-words` because `.epitaph` was already used for the séance panel.
+- **`/api/report`:** the result schema accepts `epitaph` up to 300 characters. `toShared` cuts the detector's 301-character cut sentence to 300 and keeps the field only for ghosts. Health is still recomputed on the server.
+- **MCP text:** `classify_url` and `scan_links` add a `Quoted from the page: "…"` line, collapsed to one line so page text can't fake a list entry. `classify_url` also returns `epitaph` in its JSON block.
+- **Tests:** I wrote them first and watched them fail, in `tests/epitaph-ui.test.ts`, `tests/report.test.ts` and `tests/mcp-tools.test.ts`.
+- **Test config change:** `vitest.config.mts` now sets `oxc.jsx.runtime: "automatic"`, because tsconfig keeps `jsx: preserve` for Next and the component tests wouldn't parse otherwise.
+- **Bundles:** `pnpm action:build` produced no change. `packages/lychgate-mcp/dist` is not tracked.
+- **Browser pass:** I ran Playwright and axe against a production build with `/api/scan` mocked, at 1280, 390 and 320 px, in Night and Daylight, plus reduced motion at 1280. There were no axe violations, with or without the séance open. `j`/`k` walking, `s`, and sound off by default all worked, and a hostile `<img onerror>` epitaph stayed inert text. The skip link is only checked in the Night runs. I did not open the shared report page in the browser because it needs Neon. The pass is recorded in `docs/kiro-runs/20261129-epitaph-4-browser-pass.md`.
+- **Spec and usage log:** task 4 is ticked in `tasks.md`, and the dated line is in the "Milestone 4: epitaph" section of `KIRO_USAGE.md`.
+- **Leftover process:** `pkill` killed my own shell, so I didn't use it again. A `next start -p 3321` server may still be running, and you can stop it by hand.
