@@ -20,7 +20,12 @@ export const PARKING_HOSTS = [
   "porkbun.com/parked",
 ];
 
-/** Text/markup signatures of parked or for-sale pages. Kept specific to avoid false positives. */
+/**
+ * Text/markup signatures of parked or for-sale pages, kept specific to avoid false positives.
+ * The two patterns that contain `.*` (`dan-com`, `bodis`) are listed here for the record but are
+ * matched by `lineFollows` below: a regex with `.*` after a repeated literal is quadratic on a page
+ * that repeats the literal.
+ */
 export const PARKED_PATTERNS: Array<{ id: string; re: RegExp }> = [
   { id: "for-sale-banner", re: /\bthis domain (name )?(is|may be) for sale\b/i },
   { id: "buy-this-domain", re: /\bbuy this domain\b/i },
@@ -39,11 +44,42 @@ export const PARKED_PATTERNS: Array<{ id: string; re: RegExp }> = [
   { id: "registrar-placeholder", re: /\bthis domain (has been|was) (recently )?registered (at|with|by)\b/i },
 ];
 
-export function detectParked(input: { html?: string; finalUrl?: string; redirectUrls?: string[] }): { signature: string } | null {
-  const urls = [input.finalUrl, ...(input.redirectUrls ?? [])].filter(Boolean) as string[];
+const SAMPLE_CHARS = 200_000;
+const LINE_END = /[\n\r\u2028\u2029]/g;
+
+/**
+ * True when `lead` is found as a whole word and `follow` matches later on the same line.
+ * Only the first `lead` on a line is tried, since it leaves the longest tail. Linear in the text.
+ */
+function lineFollows(s: string, lead: RegExp, follow: RegExp): boolean {
+  const re = new RegExp(lead.source, "gi");
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(s))) {
+    const from = m.index + m[0].length;
+    LINE_END.lastIndex = from;
+    const nl = LINE_END.exec(s);
+    const to = nl ? nl.index : s.length;
+    if (follow.test(s.slice(from, to))) return true;
+    re.lastIndex = Math.max(to, from);
+  }
+  return false;
+}
+
+function parkedBySignature(sample: string): string | null {
+  for (const p of PARKED_PATTERNS) {
+    if (p.id === "dan-com") {
+      if (lineFollows(sample, /\bdan\.com\b/, /\b(?:buy|lander|for sale)\b/i)) return p.id;
+    } else if (p.id === "bodis") {
+      if (/bodis\.com/i.test(sample) || lineFollows(sample, /\bbodis\b/, /parking/i)) return p.id;
+    } else if (p.re.test(sample)) return p.id;
+  }
+  return null;
+}
+
+function parkingHostOf(urls: string[]): string | null {
   for (const u of urls) {
-    let host = "";
-    let path = "";
+    let host: string;
+    let path: string;
     try {
       const p = new URL(u);
       host = p.hostname.toLowerCase();
@@ -51,29 +87,37 @@ export function detectParked(input: { html?: string; finalUrl?: string; redirect
     } catch {
       continue;
     }
-    for (const ph of PARKING_HOSTS) {
-      const [phHost, phPath] = ph.split(/(?=\/)/);
-      if ((host === phHost || host.endsWith("." + phHost)) && (!phPath || path.startsWith(phPath))) {
-        return { signature: `redirects to parking host ${phHost}` };
-      }
+    for (const entry of PARKING_HOSTS) {
+      const slash = entry.indexOf("/");
+      const entryHost = slash < 0 ? entry : entry.slice(0, slash);
+      const entryPath = slash < 0 ? "" : entry.slice(slash);
+      if ((host === entryHost || host.endsWith("." + entryHost)) && (!entryPath || path.startsWith(entryPath))) return entryHost;
     }
   }
+  return null;
+}
+
+export function detectParked(input: { html?: string; finalUrl?: string; redirectUrls?: string[] }): { signature: string } | null {
+  const urls = [input.finalUrl, ...(input.redirectUrls ?? [])].filter(Boolean) as string[];
+  const host = parkingHostOf(urls);
+  if (host) return { signature: `redirects to parking host ${host}` };
   const html = input.html ?? "";
   if (!html) return null;
-  const sample = html.length > 200_000 ? html.slice(0, 200_000) : html;
-  for (const p of PARKED_PATTERNS) if (p.re.test(sample)) return { signature: p.id };
-  return null;
+  const id = parkedBySignature(html.length > SAMPLE_CHARS ? html.slice(0, SAMPLE_CHARS) : html);
+  return id ? { signature: id } : null;
 }
 
 const NOT_FOUND_TITLE =
   /(^|\b)(404|410)(\b|$)|\bnot found\b|\bpage (cannot|can't|could not|couldn't) be found\b|\bpage (does not|doesn't) exist\b|\bno longer (available|exists)\b|\bpage unavailable\b|\bnothing (was )?found\b|\bpage (is )?missing\b|\boops\b/i;
+const NOT_FOUND_HEAD = /\b(404|page not found|page (does not|doesn't) exist|this page (is|has been) (removed|deleted))\b/i;
 
 /** Does the page *say* it is a not-found page? (title, or the very start of the visible text) */
 export function looksLikeNotFound(title: string, text: string): boolean {
   if (NOT_FOUND_TITLE.test(title)) return true;
-  const head = text.slice(0, 160);
-  return /\b(404|page not found|page (does not|doesn't) exist|this page (is|has been) (removed|deleted))\b/i.test(head);
+  return NOT_FOUND_HEAD.test(text.slice(0, 160));
 }
+
+const bareHost = (u: URL) => u.hostname.toLowerCase().replace(/^www\./, "");
 
 /** True when a deep link was redirected to the site root (classic soft-404 behaviour). */
 export function redirectedToRoot(original: string, finalUrl: string | undefined): boolean {
@@ -82,9 +126,8 @@ export function redirectedToRoot(original: string, finalUrl: string | undefined)
     const a = new URL(original);
     const b = new URL(finalUrl);
     const deep = a.pathname.replace(/\/+$/, "").length > 0 || a.search.length > 1;
-    const root = (b.pathname === "/" || b.pathname === "") && b.search === "";
-    const sameSite = a.hostname.replace(/^www\./, "") === b.hostname.replace(/^www\./, "");
-    return deep && root && sameSite;
+    const atRoot = (b.pathname === "/" || b.pathname === "") && b.search === "";
+    return deep && atRoot && a.hostname.replace(/^www\./, "") === b.hostname.replace(/^www\./, "");
   } catch {
     return false;
   }
@@ -92,18 +135,17 @@ export function redirectedToRoot(original: string, finalUrl: string | undefined)
 
 /**
  * True when a link now forwards to a different host AND a different path: the thing you cited
- * was folded into some other site (a retired service forwarding to a blog post). Same-path domain moves
- * (twitter.com/x -> x.com/x, http -> https, adding/removing www) are honest moves, not drift.
+ * was folded into some other site. Same-path domain moves (http -> https, adding or removing www,
+ * one brand's domain to another's with the same path) are honest moves, not drift.
  */
 export function movedOffsite(original: string, finalUrl: string | undefined): { host: string } | null {
   if (!finalUrl) return null;
   try {
     const a = new URL(original);
     const b = new URL(finalUrl);
-    const host = (u: URL) => u.hostname.toLowerCase().replace(/^www\./, "");
-    if (host(a) === host(b)) return null;
-    const path = (u: URL) => (u.pathname.replace(/\/+$/, "") || "/").toLowerCase();
-    if (path(a) === path(b)) return null;
+    if (bareHost(a) === bareHost(b)) return null;
+    const pathOf = (u: URL) => (u.pathname.replace(/\/+$/, "") || "/").toLowerCase();
+    if (pathOf(a) === pathOf(b)) return null;
     return { host: b.hostname };
   } catch {
     return null;
@@ -137,10 +179,8 @@ export const EPITAPH_PHRASES: Array<{ id: string; re: RegExp }> = [
 function epitaphSentence(raw: string): string | null {
   const s = raw.replace(/\s+/g, " ").trim();
   if (!s) return null;
-  for (const p of EPITAPH_PHRASES) {
-    if (p.re.test(s)) return s.length > EPITAPH_MAX_SENTENCE ? s.slice(0, EPITAPH_MAX_SENTENCE) + "…" : s;
-  }
-  return null;
+  if (!EPITAPH_PHRASES.some((p) => p.re.test(s))) return null;
+  return s.length > EPITAPH_MAX_SENTENCE ? s.slice(0, EPITAPH_MAX_SENTENCE) + "…" : s;
 }
 
 /**
