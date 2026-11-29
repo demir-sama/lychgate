@@ -20,6 +20,8 @@ Each grave shows cause of death, evidence, confidence and the Wayback Machine sn
 **Demo video:** https://www.youtube.com/watch?v=PhRWQrvAeDo
 **A real Fix it pull request:** https://github.com/demir-sama/awesome-css/pull/1 (opened from the live site, 29 Nov 2026, on a fork of [sotayamashita/awesome-css](https://github.com/sotayamashita/awesome-css): 18 dead links replaced with Wayback snapshots, one file)
 
+**A second real pull request, with the Why column:** https://github.com/demir-sama/awesome-css/pull/2 (opened from the live site on 29 Nov 2026 after the epitaph milestone: 19 links, one file; 18 point at Wayback snapshots and one, a dead Kubernetes docs page, at a living replacement found in the same site's sitemap). That fork gained one disclosed demo line (commit fad73c5, a link to `kubernetes.io/docs/user-guide/kubectl-overview/`, which answers 404) so the demo has a link with a living replacement; the upstream README has none.
+
 ## Status: milestone 3
 
 Working today:
