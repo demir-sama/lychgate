@@ -1,0 +1,32 @@
+I'll start by reading the spec files for ship-polish.
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cat .github/workflows/lychgate.yml; grep -nE '"(packageManager|test|typecheck|build|secret-scan|yaml)"' package.json; ls .github/workflows; grep -n "ship-polish. task 5" KIRO_USAGE.md | cu...
+[tool] status: Completed
+Test first.
+[tool] Creating ci-workflow.test.ts
+[tool] status: Completed
+[tool] Running: pnpm vitest run tests/ci-workflow.test.ts 2>&1 | tail -15
+[tool] status: Completed
+[tool] Creating ci.yml
+[tool] Editing ci-workflow.test.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: pnpm vitest run tests/ci-workflow.test.ts 2>&1 | tail -8; pnpm typecheck 2>&1 | tail -5; pnpm test 2>&1 | tail -8; pnpm secret-scan 2>&1 | tail -3; env -u DATABASE_URL pnpm build 2>&1 | ta...
+[tool] status: Completed
+The build passes. Two tests fail, so I'll look at them.
+[tool] Running: pnpm vitest run 2>&1 | grep -E "FAIL|AssertionError|Expected|Received|✗|×" | head -20
+[tool] status: Completed
+[tool] Running: sed -i 's|expect(yml).not.toMatch(/^\\s+permissions:/m);|expect(yml).not.toMatch(/^[ \\t]+permissions:/m);|; s|expect(yml).not.toMatch(/^\\s\*env:/m);|expect(yml).not.toMatch(/^[ \\t]*env:...
+[tool] status: Completed
+Everything passes. Now I'll tick the task and add the usage line.
+[tool] Running: sed -i 's|^- \[ \] 6\. CI workflow|- [x] 6. CI workflow|' .kiro/specs/ship-polish/tasks.md python3 - <<'EOF' p="KIRO_USAGE.md" s=open(p).read() marker="\n## Kiro Crew app" line="- 29 Nov 2...
+[tool] status: Completed
+Task 6 is done. `pnpm test` (697 tests), `pnpm typecheck` and `pnpm secret-scan` all pass. I did not edit `.kiro/agents` and did not commit.
+
+- **Test first:** `tests/ci-workflow.test.ts` failed on the missing `.github/workflows/ci.yml`. It checks R6.1 to R6.5. It reads the file as text, so there is no YAML dependency.
+- **Workflow:** `.github/workflows/ci.yml` runs on pull requests and on pushes to `main`. It has `permissions: contents: read` only, a 15-minute timeout, and actions pinned by major version. It installs with `--frozen-lockfile`, then runs `typecheck`, `test`, `secret-scan` and `build` in that order.
+- **pnpm version:** The pnpm step has no `version:` input, which the design allows. I believe `pnpm/action-setup` rejects a `version:` that differs from the exact `packageManager` pin (`pnpm@10.34.6`), but I couldn't run the action here. The test accepts an explicit `10` or the pin.
+- **Test fixes:** Two checks in my own test failed on the first run. A `\s` regex matched across a newline, and a comment in `ci.yml` named the database variable. I fixed both. The tests for other tasks are unchanged.
+- **Build without a database:** `env -u DATABASE_URL pnpm build` succeeds. The route list includes `/opengraph-image`, `/twitter-image`, `/robots.txt` and `/sitemap.xml`. The font download in the build worked on this box. The workflow itself has not run on GitHub yet.
+- **Bookkeeping:** I ticked task 6 in `tasks.md`. I added the dated line to the Milestone 5 section of `KIRO_USAGE.md`, saying it was built in Kiro CLI by the gravedigger agent via `scripts/kiro/run-task.sh ship-polish 6`.
