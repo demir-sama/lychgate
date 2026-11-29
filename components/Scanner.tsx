@@ -17,6 +17,7 @@ import { SpiritIcon } from "./graveyard/icons";
 import { Plot } from "./graveyard/Plot";
 import { Seance } from "./graveyard/Seance";
 import { useLookups } from "./graveyard/useLookups";
+import { useMirror } from "./graveyard/useMirror";
 import { LOST_WEB_ID, PRESETS, SAMPLE_MD, type Mode } from "@/lib/presets";
 import { wayBackCount, wayBackLine, wayBackTargets } from "@/lib/scan/wayback";
 import { play } from "@/lib/sound/sound";
@@ -62,6 +63,7 @@ export default function Scanner() {
   const [filter, setFilter] = useState<LinkClass | "all">("all");
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const { lookups, lookup, lookupMany, reset: resetLookups } = useLookups();
+  const mirror = useMirror(running);
   const [openGrave, setOpenGrave] = useState<string | null>(null);
   const [daylight, setDaylight] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -193,6 +195,7 @@ export default function Scanner() {
     setChoices({});
     touched.current = new Set();
     resetLookups();
+    mirror.reset();
     setScanPreset(presetId);
     setCounting(false);
     countedFor.current = null;
@@ -714,6 +717,7 @@ export default function Scanner() {
                   canPatch={docs.length > 0}
                   chosen={(choices[r.url] ?? "keep") !== "keep"}
                   onChoose={(v) => choose(r.url, v ? "snapshot" : "keep")}
+                  mirror={{ state: mirror.stateOf(r), scanning: running, onPress: () => void mirror.request(r) }}
                   onSeance={r.snapshot || RESURRECTABLE.has(r.cls) ? () => setSeance(r.url) : undefined}
                   open={openGrave === r.url}
                   onToggle={(v) => setOpenGrave((o) => (v ? r.url : o === r.url ? null : o))}
@@ -741,6 +745,10 @@ export default function Scanner() {
           choice={(seance && choices[seance]) || "keep"}
           lookup={(seance && lookups[seance]) || { state: "idle" }}
           onLookup={lookup}
+          mirror={(() => {
+            const cur = seance ? results.find((x) => x.url === seance) : undefined;
+            return cur ? { state: mirror.stateOf(cur), scanning: running, onPress: () => void mirror.request(cur) } : undefined;
+          })()}
           onChoice={choose}
           onClose={() => {
             const u = seance;

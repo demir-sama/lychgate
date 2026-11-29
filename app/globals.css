@@ -2235,3 +2235,33 @@ summary:hover {
   list-style: none;
   margin-left: -14px;
 }
+
+/* mirror panel */
+.mirror-panel {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  min-width: 0;
+}
+.mirror-status,
+.mirror-error,
+.mirror-title {
+  margin: 0;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.mirror-error {
+  color: var(--tombstone);
+}
+.mirror-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.seance-mirror {
+  margin: 16px 22px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+/* end mirror panel */
