@@ -1,0 +1,31 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat lib/scan/analyze.ts lib/scan/types.ts && sed -n 1,80p tests/helpers.ts && ls tests | head -80 && git status --short | head
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1,70p tests/offsite.test.ts; grep -n "export" lib/archive/wayback.ts; ls tests/fixtures; grep -n "RDAP\|rdap" lib/domain/rdap.ts | head...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 40,120p lib/archive/wayback.ts; grep -n "analyzeTarget" tests/*.ts | head -5; sed -n 1,50p tests/backoff.test.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='lib/scan/analyze.ts' s=open(p).read() s=s.replace('import { detectParked, looksLikeNotFound,','import { detectEpitaph, dete...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's|The Vine mobile app has been retired and the website has been placed Vine in an archived state.|The Vine mobile app has been retired...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git stash push lib/scan/analyze.ts -q && pnpm vitest run tests/epitaph-analyze.test.ts 2>&1 | grep -E "✗|×|FAIL|Tests " | head; git stash p...
+[tool] status: Completed
+Tests fail without the change and pass with it. Now the bundle and full gate.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm action:build 2>&1 | tail -3; git ls-files packages/lychgate-mcp/dist | head -1; pnpm test 2>&1 | tail -8; pnpm typecheck 2>&1 | tail -5; ...
+[tool] status: Completed
+Now tick the task and add the usage line.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='.kiro/specs/epitaph/tasks.md' s=open(p).read() s=s.replace('- [ ] 3. Evidence wiring','- [x] 3. Evidence wiring',1) open(p,...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -c "epitaph\` task 3" KIRO_USAGE.md
+[tool] status: Completed
+Task 3 of the epitaph spec is done. `pnpm test` (553 tests across 42 files), `pnpm typecheck` and `pnpm secret-scan` all pass. I didn't edit `.kiro/agents` and I didn't commit.
+
+- **Evidence wiring:** `lib/scan/analyze.ts` now detects an epitaph on any 2xx body that isn't an archive URL, homepages included. When one is found it skips the soft-404 probe, so the probe budget stays at 60. It sets `LinkResult.epitaph` only when the verdict is Ghost. I added `epitaph?: string` to `lib/scan/types.ts`.
+- **Snapshots:** no new network code. The existing resurrection step attaches the pre-cite snapshot (`beforeCite: true`) or falls back to the latest capture (`beforeCite: false`).
+- **Fixture:** `tests/fixtures/vine.html` is a reconstruction. It opens with an HTML comment that says so. The sentence in it is my wording around "placed Vine in an archived state", not a real capture, as the spec's A1 allows.
+- **Tests:** `tests/epitaph-analyze.test.ts` has 12 tests. I checked test-first by reverting `analyze.ts`: the 4 epitaph tests failed and the 8 regression tests still passed. With the change back in, all 12 pass.
+- **Bundle and docs:** I rebuilt the Action bundle with `pnpm action:build`. `packages/lychgate-mcp/dist` isn't tracked, so I didn't rebuild the MCP bundle. I ticked task 3 in `tasks.md` and added the dated line to `KIRO_USAGE.md`.
+
+One thing to check: `scripts/kiro/run-task.sh` had already created an untracked transcript, `docs/kiro-runs/20261129-035717-epitaph-3.log`, which you'll want in the commit.

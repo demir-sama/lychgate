@@ -1,0 +1,39 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git log --oneline | head -20; ls docs/kiro-runs | grep -i epitaph; ls tests | grep -i -E "docs|kiro"; grep -n "Fix it\|epitaph\|eulogy" README...
+[tool] status: Completed
+[tool] Creating epitaph-docs.test.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls docs/kiro-runs | grep epitaph; sed -n 40,60p README.md; grep -n "Manual\|vine" README.md | head
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing README.md
+[tool] Editing README.md
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "epitaph\` task" KIRO_USAGE.md | cut -c1-60
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && set -- "1 b3d3c69 20261129-035504" "2 3f4bcd2 20261129-035608" "3 144f92e 20261129-035717" "4 8e798a0 20261129-035826" "5 d97ea64 20261129-040...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/epitaph-docs.test.ts 2>&1 | grep -B3 -A12 "FAIL" | head -40
+[tool] status: Completed
+The regex picks up the trailing period. I'll fix it in the test.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's|/docs\\/kiro-runs\\/\[\\w.-\]+/g|/docs\\/kiro-runs\\/[\\w.-]*\\w/g|' tests/epitaph-docs.test.ts && grep -n "kiro-runs" tests/epitaph...
+[tool] status: Completed
+Task 8 of the `epitaph` spec is done. `pnpm test` passes (45 files, 613 tests), and `pnpm typecheck` and `pnpm secret-scan` are clean. `pnpm action:build` and `pnpm mcp:build` ran, and neither bundle changed.
+
+- **Test first:** I wrote `tests/epitaph-docs.test.ts` before the docs changes. It checks:
+  - the README Ghost row has the eulogy clause;
+  - the README status list mentions epitaphs;
+  - the Fix it section states the order;
+  - the README has the manual check;
+  - the usage section has its three headings and one line for each of tasks 1–8;
+  - each task 1–7 commit hash appears exactly once in that section;
+  - every transcript named in the section exists;
+  - all eight spec tasks are ticked.
+
+  The first full run failed because a trailing period got into a transcript path in my test regex. I fixed the test, not the docs.
+- **README:** I added status entries for epitaphs and the way-back count, and a "Manual check" section. The Ghost row and the Fix it order were already there from tasks 2 and 6.
+- **`KIRO_USAGE.md`:** I added the commit hash and transcript path to the task 1–7 lines, and added the task 8 line. The "Reviewed and changed outside Kiro" line still says "None recorded yet", for you to replace after review.
+- **Tick:** task 8 is ticked in `.kiro/specs/epitaph/tasks.md`.
+- **Task 8's own hash:** the test cannot check task 8's commit hash, because that commit doesn't exist yet. It checks the task 8 line by its text.
+- **Not done:** I did not commit and did not touch `.kiro/agents`.

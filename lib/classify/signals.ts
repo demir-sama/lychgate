@@ -92,7 +92,7 @@ export function redirectedToRoot(original: string, finalUrl: string | undefined)
 
 /**
  * True when a link now forwards to a different host AND a different path: the thing you cited
- * was folded into some other site (plus.google.com -> a blog post). Same-path domain moves
+ * was folded into some other site (a retired service forwarding to a blog post). Same-path domain moves
  * (twitter.com/x -> x.com/x, http -> https, adding/removing www) are honest moves, not drift.
  */
 export function movedOffsite(original: string, finalUrl: string | undefined): { host: string } | null {
@@ -105,6 +105,56 @@ export function movedOffsite(original: string, finalUrl: string | undefined): { 
     const path = (u: URL) => (u.pathname.replace(/\/+$/, "") || "/").toLowerCase();
     if (path(a) === path(b)) return null;
     return { host: b.hostname };
+  } catch {
+    return null;
+  }
+}
+
+export const EPITAPH_MAX_TEXT = 1200;
+export const EPITAPH_MAX_SENTENCE = 300;
+
+/**
+ * Phrases a farewell page uses to say the thing you cited has ended. Single literal phrases with
+ * no nested or unbounded repetition, so they stay linear on the (capped) text they see.
+ */
+export const EPITAPH_PHRASES: Array<{ id: string; re: RegExp }> = [
+  // Community or product notices: "... placed the service in an archived state".
+  { id: "archived-state", re: /\barchived state\b/i },
+  // Site or forum farewells: "X has shut down" / "has been shut down".
+  { id: "shut-down", re: /\bhas (?:been )?shut down\b/i },
+  // Product pages left up after the end: "has been discontinued".
+  { id: "discontinued", re: /\bhas been discontinued\b/i },
+  // Status pages, telecom and API notices: "no longer in service".
+  { id: "out-of-service", re: /\bno longer in service\b/i },
+  // Company blog farewells: "we've sunset" / "we have sunset".
+  { id: "sunset", re: /\bwe(?:'ve| have) sunset\b/i },
+  // SaaS farewells: "the service has ended".
+  { id: "service-ended", re: /\bservice has ended\b/i },
+  // Shops, forums and sites: "permanently closed".
+  { id: "closed", re: /\bpermanently closed\b/i },
+];
+
+function epitaphSentence(raw: string): string | null {
+  const s = raw.replace(/\s+/g, " ").trim();
+  if (!s) return null;
+  for (const p of EPITAPH_PHRASES) {
+    if (p.re.test(s)) return s.length > EPITAPH_MAX_SENTENCE ? s.slice(0, EPITAPH_MAX_SENTENCE) + "…" : s;
+  }
+  return null;
+}
+
+/**
+ * The one sentence on a short page that announces the service has ended, or null.
+ * Long documents (postmortems, news, docs) are never epitaphs, whatever they mention.
+ */
+export function detectEpitaph(title: string, text: string): string | null {
+  try {
+    if (text.length >= EPITAPH_MAX_TEXT) return null;
+    for (const piece of text.split(/(?<=[.!?])\s+/)) {
+      const hit = epitaphSentence(piece);
+      if (hit) return hit;
+    }
+    return epitaphSentence(title.slice(0, EPITAPH_MAX_TEXT));
   } catch {
     return null;
   }

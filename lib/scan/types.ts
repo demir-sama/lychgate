@@ -39,6 +39,8 @@ export type LinkResult = {
   occurrences: Occurrence[];
   snapshot?: { timestamp: string; url: string; beforeCite: boolean };
   drift?: number;
+  /** The sentence that announced the end of the thing cited; only on a ghost caused by an epitaph. Untrusted page text. */
+  epitaph?: string;
   rdapRegistered?: string;
   ms: number;
 };

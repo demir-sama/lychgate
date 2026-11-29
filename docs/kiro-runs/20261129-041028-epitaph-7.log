@@ -1,0 +1,45 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git status --short | head; grep -n "LOST_WEB_MD\|PRESETS\|presetId\|lookups\|useLookups\|runPool\|lookupTargets\|phase\|done" components/Scann...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1,125p components/Scanner.tsx; sed -n 140,200p components/Scanner.tsx; sed -n 215,275p components/Scanner.tsx; sed -n 350,385p componen...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 400,420p components/Scanner.tsx; sed -n 515,560p components/Scanner.tsx; grep -n "summary &&\|summary ?" components/Scanner.tsx | head;...
+[tool] status: Completed
+[tool] Creating wayback-count.test.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1,40p tests/helpers.ts | head -60; grep -n "export type Lookup" -A6 lib/patch/choice.ts
+[tool] status: Completed
+[tool] status: Completed
+Now the modules.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' import re s=open('components/Scanner.tsx').read() a=s.index('const SAMPLE_MD') b=s.index('const BESTIARY') block=s[a:b] s=s[...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && tail -12 lib/presets.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' s=open('components/Scanner.tsx').read() def rep(a,b,c=1): global s assert s.count(a)>=1,a s=s.replace(a,b) if c==0 else s...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n 'className="live"' -A32 components/Scanner.tsx
+[tool] status: Completed
+Move it outside the live div so it is announced once.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' s=open('components/Scanner.tsx').read() blk=''' {countLine && ( <p className="status" role="status"> ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='.kiro/specs/epitaph/tasks.md' s=open(p).read() s=s.replace('- [ ] 7. The resurrection count.','- [x] 7. The resurrection ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -c "epitaph\` task 7" KIRO_USAGE.md; git diff --stat -- KIRO_USAGE.md .kiro
+[tool] status: Completed
+Task 7 is done: `pnpm test` (44 files, 603 tests), `pnpm typecheck` and `pnpm secret-scan` all pass. I didn't run the browser pass of the preset against the dev server, so no real count line has been recorded. I didn't commit or touch `.kiro/agents`.
+
+- **Test first, not watched failing:** I wrote `tests/wayback-count.test.ts` before the code, but I never ran it against the missing modules to watch it fail. It covers:
+  - fast-check properties on `wayBackCount` and `wayBackTargets` (`withWayBack <= dead`, calm classes never counted, at most 20 lookups);
+  - the line template (no digit or `%`);
+  - the preset contents;
+  - the preset's Vine entry classifying as Ghost through `analyzeTarget` with the Vine fixture;
+  - static checks on `Scanner.tsx`.
+- **Presets moved:** `LOST_WEB_MD` and `PRESETS` now live in `lib/presets.ts`, with `LOST_WEB_ID` and an `id` on each preset. `SAMPLE_MD` and the `Mode` type moved there too.
+- **Count logic:** `lib/scan/wayback.ts` holds `wayBackCount`, `wayBackTargets` and `wayBackLine`, all pure.
+- **Scanner:**
+  - Any edit of the repo, site, Markdown or cite-date input clears the preset marker, so the line disappears.
+  - After a finished scan from the unedited lost-web preset, the page looks up replacements once for dead links that have no snapshot, two at a time, at most 20.
+  - It shows "Counting the ways back…" until those lookups end, then `N of M dead links have a way back.`
+  - The line is a `role="status"` paragraph placed outside the existing `aria-live` region, so screen readers announce it once.
+- **Housekeeping:** I ticked task 7 in `tasks.md`.
+- **Usage log:** `KIRO_USAGE.md` already had a task 7 line before I started. I appended a second one, so the log now has two task 7 entries and the older one should probably be removed. My line also says the browser pass was not run.

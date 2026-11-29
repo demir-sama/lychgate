@@ -12,7 +12,10 @@ import {
   isScanOfDefaultBranch,
   scanFixTarget,
 } from "@/lib/fix/panel";
-import type { Doc } from "@/lib/scan/types";
+import { BASES } from "@/lib/fix/plan";
+import { basisMap, type Choice, type Found, type Lookup } from "@/lib/patch/choice";
+import { LOOKUP_CONCURRENCY, MAX_LOOKUPS, lookupButtonVisible, lookupTargets, runPool, seedChoices } from "@/lib/patch/lookups";
+import type { Doc, LinkResult } from "@/lib/scan/types";
 
 const TOKEN = "ghp_" + "a".repeat(36);
 const doc = (p: string, content: string): Doc => ({ path: p, content }) as Doc;
@@ -193,5 +196,132 @@ describe("the token never meets storage, cookie, URL or console (R4.4)", () => {
     expect(src).toMatch(/<FixPanel/);
     expect(src).toMatch(/Open a pull request/);
     expect(src).not.toMatch(/setItem\([^)]*token/i);
+  });
+});
+
+// ---- epitaph task 6 (R5.9 to R5.11, R7.4) ----
+
+const res = (url: string, cls: LinkResult["cls"], snap = true, beforeCite = true): LinkResult =>
+  ({ url, cls, confidence: 0.9, reasons: ["x"], citeDate: "2012-06-01", ...(snap ? { snapshot: { url: wb(url), timestamp: "20120101000000", beforeCite } } : {}) }) as unknown as LinkResult;
+const done = (url: string | null): Lookup => ({ state: "done", replacement: url ? ({ url, reason: "github-rename", confidence: 0.9 } as Found) : null, timedOut: false });
+
+describe("the fix payload carries basis (R5.6, R5.8)", () => {
+  const docs = [doc("README.md", "[a](https://a.example/x) [b](https://b.example/y)\n")];
+  const results = [res("https://a.example/x", "tombstone"), res("https://b.example/y", "ghost")];
+  const choices: Record<string, Choice> = { "https://a.example/x": "replacement", "https://b.example/y": "snapshot" };
+  const found = { "https://a.example/x": { url: "https://new.example/x", reason: "github-rename", confidence: 0.9 } as Found };
+
+  it("includes basis on each replacement and the body stays strict-schema shaped", () => {
+    const map = new Map([["https://a.example/x", "https://new.example/x"], ["https://b.example/y", wb("https://b.example/y")]]);
+    const p = fixPreview(docs, map, basisMap(results, choices, found));
+    const a = p.replacements.find((r) => r.from === "https://a.example/x");
+    const b = p.replacements.find((r) => r.from === "https://b.example/y");
+    expect(a?.basis).toBe("replacement-github-rename");
+    expect(b?.basis).toBe("snapshot-before-cite");
+    const plan = planFix(docs.map((d) => ({ path: d.path, content: d.content })), p.replacements);
+    expect(plan.links.map((l) => l.why).sort()).toEqual(["Wayback snapshot from before it was cited", "living replacement: GitHub rename"]);
+    for (const r of p.replacements) expect(BASES as readonly string[]).toContain(r.basis);
+  });
+  it("omits basis when none is known, so the old Why strings stay", () => {
+    const p = fixPreview(docs, new Map([["https://a.example/x", "https://n.example/"]]));
+    expect(p.replacements).toEqual([{ from: "https://a.example/x", to: "https://n.example/" }]);
+  });
+  it("says snapshot-after-cite for a snapshot taken after the cite date", () => {
+    const m = basisMap([res("https://a.example/x", "tombstone", true, false)], { "https://a.example/x": "snapshot" }, {});
+    expect(m.get("https://a.example/x")).toBe("snapshot-after-cite");
+  });
+});
+
+describe("seedChoices keeps the person's own choice (R5.9, R5.10)", () => {
+  const a = res("https://a.example/x", "tombstone");
+  const b = res("https://b.example/y", "ghost");
+  const d = res("https://d.example/z", "drifted");
+
+  it("moves untouched links with a replacement to it, and leaves the rest", () => {
+    const out = seedChoices([a, b, d], { [a.url]: "snapshot", [b.url]: "snapshot", [d.url]: "keep" }, new Set(), { [a.url]: done("https://new.example/x"), [b.url]: done(null), [d.url]: done("https://new.example/z") });
+    expect(out[a.url]).toBe("replacement");
+    expect(out[b.url]).toBe("snapshot");
+    expect(out[d.url]).toBe("keep");
+  });
+  it("never overwrites a touched link (property)", () => {
+    fc.assert(
+      fc.property(fc.constantFrom<Choice>("snapshot", "replacement", "keep"), fc.boolean(), (c, hasRep) => {
+        const out = seedChoices([a], { [a.url]: c }, new Set([a.url]), { [a.url]: done(hasRep ? "https://new.example/x" : null) });
+        expect(out[a.url]).toBe(c);
+      }),
+    );
+  });
+  it("ignores lookups that are not done, and returns the same object when nothing changes", () => {
+    const before = { [a.url]: "snapshot" as Choice };
+    expect(seedChoices([a], before, new Set(), { [a.url]: { state: "loading" } })).toBe(before);
+    expect(seedChoices([a], before, new Set(), { [a.url]: { state: "error", message: "x" } })).toBe(before);
+    expect(seedChoices([a], before, new Set(), { [a.url]: done(null) })).toBe(before);
+  });
+});
+
+describe("lookupTargets and runPool (R5.9)", () => {
+  it("picks at most 20 chosen links that have no lookup yet", () => {
+    const rs = Array.from({ length: 45 }, (_, i) => res(`https://a.example/${i}`, "tombstone"));
+    const choices = Object.fromEntries(rs.map((r) => [r.url, "snapshot" as Choice]));
+    expect(MAX_LOOKUPS).toBe(20);
+    expect(lookupTargets(rs, choices, {})).toHaveLength(20);
+    expect(lookupTargets(rs, choices, { [rs[0].url]: done(null), [rs[1].url]: { state: "loading" } }).includes(rs[0].url)).toBe(false);
+    expect(lookupTargets(rs, choices, { [rs[0].url]: { state: "error", message: "x" } })).toContain(rs[0].url);
+  });
+  it("skips links chosen as keep and links that are not resurrectable (property)", () => {
+    fc.assert(
+      fc.property(fc.array(fc.tuple(fc.constantFrom("living", "tombstone", "ghost", "zombie", "drifted", "restless", "sealed"), fc.constantFrom<Choice>("snapshot", "replacement", "keep")), { maxLength: 60 }), (rows) => {
+        const rs = rows.map(([cls], i) => res(`https://a.example/${i}`, cls as LinkResult["cls"]));
+        const choices = Object.fromEntries(rows.map(([, c], i) => [`https://a.example/${i}`, c]));
+        const t = lookupTargets(rs, choices, {});
+        expect(t.length).toBeLessThanOrEqual(20);
+        for (const u of t) {
+          const i = Number(u.split("/").pop());
+          expect(choices[u]).not.toBe("keep");
+          expect(["tombstone", "ghost", "zombie", "drifted"]).toContain(rows[i][0]);
+        }
+      }),
+    );
+  });
+  it("runs two at a time and finishes all", async () => {
+    expect(LOOKUP_CONCURRENCY).toBe(2);
+    let active = 0;
+    let peak = 0;
+    const seen: number[] = [];
+    await runPool(Array.from({ length: 9 }, (_, i) => i), LOOKUP_CONCURRENCY, async (n) => {
+      active++;
+      peak = Math.max(peak, active);
+      await new Promise((r) => setTimeout(r, 2));
+      seen.push(n);
+      active--;
+    });
+    expect(peak).toBe(2);
+    expect(seen.sort((x, y) => x - y)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+  it("keeps going when one lookup throws", async () => {
+    const seen: number[] = [];
+    await runPool([1, 2, 3], 2, async (n) => {
+      if (n === 1) throw new Error("boom");
+      seen.push(n);
+    });
+    expect(seen.sort()).toEqual([2, 3]);
+  });
+});
+
+describe("the button and the wiring (R5.9)", () => {
+  it("is absent while a scan runs, before it finishes, and with nothing to look up", () => {
+    expect(lookupButtonVisible({ running: true, finished: false, targets: 3 })).toBe(false);
+    expect(lookupButtonVisible({ running: true, finished: true, targets: 3 })).toBe(false);
+    expect(lookupButtonVisible({ running: false, finished: false, targets: 3 })).toBe(false);
+    expect(lookupButtonVisible({ running: false, finished: true, targets: 0 })).toBe(false);
+    expect(lookupButtonVisible({ running: false, finished: true, targets: 3 })).toBe(true);
+  });
+  const src = readFileSync(path.resolve("components/Scanner.tsx"), "utf8");
+  it("starts lookups only from the button press", () => {
+    expect(src).toContain("Look for living replacements");
+    expect(src).toMatch(/onClick=\{lookForReplacements\}/);
+    // the only callers of lookupMany are the press handler
+    expect(src.match(/lookupMany\(/g)?.length).toBe(1);
+    expect(src).toMatch(/touched/);
   });
 });

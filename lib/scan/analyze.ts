@@ -1,7 +1,7 @@
 import { findSnapshot, fetchSnapshotHtml, type Snapshot } from "../archive/wayback";
 import { classify, NEEDS_RESURRECTION, type Evidence } from "../classify/classify";
 import { cosineSimilarity, lengthRatio, parseHtml } from "../classify/html";
-import { detectParked, looksLikeNotFound, movedOffsite, redirectedToRoot } from "../classify/signals";
+import { detectEpitaph, detectParked, looksLikeNotFound, movedOffsite, redirectedToRoot } from "../classify/signals";
 import { lookupRdap } from "../domain/rdap";
 import { HostLimiter, Semaphore } from "../fetch/limiter";
 import { NXDOMAIN_CODES, TRANSIENT_DNS } from "../fetch/guard";
@@ -98,6 +98,11 @@ export async function analyzeTarget(target: Target, ctx: ScanContext): Promise<L
     ev.title = info.title || undefined;
     liveText = info.text;
     if (probe.ok) ev.notFoundText = looksLikeNotFound(info.title, info.text);
+    // A short farewell page is judged on any URL, homepages included. Archived copies are frozen, so skipped.
+    if (probe.ok && !archived) {
+      const e = detectEpitaph(info.title, info.text);
+      if (e) ev.epitaph = e;
+    }
   }
   // Archived copies are frozen: their old "for sale" banners or home redirects say nothing about today.
   if ((probe.ok || probe.body) && !archived) {
@@ -108,7 +113,7 @@ export async function analyzeTarget(target: Target, ctx: ScanContext): Promise<L
   if (probe.ok && !archived && probe.redirects.length) ev.movedOffsite = movedOffsite(target.url, probe.finalUrl) ?? undefined;
 
   // Soft-404 probe: does a made-up sibling URL look the same?
-  if (probe.ok && probe.body && !archived && !ev.parked && !ev.notFoundText && !ev.redirectedToRoot && isDeep(url) && !ctx.signal?.aborted) {
+  if (probe.ok && probe.body && !archived && !ev.parked && !ev.notFoundText && !ev.epitaph && !ev.redirectedToRoot && isDeep(url) && !ctx.signal?.aborted) {
     const sp = await softProbe(ctx, url).catch(() => null);
     if (sp) {
       const liveLen = liveText.length;
@@ -174,6 +179,7 @@ export async function analyzeTarget(target: Target, ctx: ScanContext): Promise<L
     occurrences: target.occurrences,
     snapshot: snapshot ? { timestamp: snapshot.timestamp, url: snapshot.url, beforeCite: beforeCite && !!citeDate } : undefined,
     drift: ev.drift?.similarity,
+    epitaph: verdict.cls === "ghost" ? ev.epitaph : undefined,
     rdapRegistered: ev.rdap?.registered,
     ms: Date.now() - t0,
   };

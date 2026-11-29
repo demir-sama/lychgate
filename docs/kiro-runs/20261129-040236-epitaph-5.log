@@ -1,0 +1,43 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat lib/patch/choice.ts && cat lib/fix/plan.ts && grep -n "R5.5" -n .kiro/specs/resurrection-engine/requirements.md && sed -n 1,40p tests/choi...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1,30p tests/fix-plan.test.ts; sed -n 75,100p tests/fix-plan.test.ts; tail -15 tests/choice.test.ts; grep -n "TOKEN\|token" tests/fix-pl...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "citeDate\|snapshot\|beforeCite" lib/scan/types.ts; grep -n "ReplacementReason" lib/patch/replacement.ts | head -3; sed -n 236,262p te...
+[tool] status: Completed
+Tests first.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='tests/choice.test.ts' s=open(p).read() s=s.replace('import { choiceSummary, defaultChoice,','import { basisOf, choiceSumm...
+[tool] status: Completed
+Fails as expected. Implement.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='lib/fix/plan.ts' s=open(p).read() s=s.replace('''export type Why = "Wayback snapshot" | "living replacement";''','''expor...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/const found = rep ? foundFor(r) : rep === false ? (Math.random() < 0.5 ? null : undefined) : undefined;/const found = rep ? foundFor...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='.kiro/specs/epitaph/tasks.md' s=open(p).read() s=s.replace('- [ ] 5. Prefer','- [x] 5. Prefer',1) open(p,'w').write(s) p=...
+[tool] status: Completed
+The dated line landed just before the "Reviewed and changed outside Kiro" heading, which places it after task 4. Let me confirm it reads correctly in order.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "task 5\|task 4 (R7\|Reviewed and changed outside" KIRO_USAGE.md
+[tool] status: Completed
+Epitaph task 5 is done. `pnpm test` (579 tests), `pnpm typecheck` and `pnpm secret-scan` all pass. I did not commit anything or touch `.kiro/agents`.
+
+- **`lib/patch/choice.ts`:**
+  - `preferredChoice(r, found)` picks a verified living replacement first, then the snapshot, then keep.
+  - It chooses automatically only for tombstone, ghost and zombie links, and ignores a replacement that equals the link itself.
+  - `basisOf(r, choice, found)` returns the PR-table basis. A snapshot gets a basis only when the link has a cite date.
+- **`lib/fix/plan.ts`:**
+  - It now has a `Basis` type and a `BASES` list of five values.
+  - `FixReplacement` and the strict zod schema take an optional `basis`. Any other value or extra key is refused.
+  - The Why text comes from a fixed server table, so a client can't put Markdown in the PR table. A link with no `basis` keeps the old "Wayback snapshot" and "living replacement" wording.
+  - `planFix` copies `basis` onto each planned link.
+- **Spec note:** I added a note under resurrection-engine R5.5 pointing at epitaph R5.5.
+- **Tests:** they went in first and failed before the code existed. They are in `tests/choice.test.ts` and `tests/fix-plan.test.ts`:
+  - fast-check properties on `preferredChoice`;
+  - the rename-style link patched with the live URL and the archive-only link with the snapshot;
+  - the Why text for each basis;
+  - an unknown `basis` or extra key refused;
+  - a fast-check property that no basis string puts Markdown in the table;
+  - the token absent from the plan.
+- **Bookkeeping:** I ticked task 5 in `tasks.md` and added the dated line to `KIRO_USAGE.md` (built in Kiro CLI by the gravedigger agent via `scripts/kiro/run-task.sh epitaph 5`).
+- **Action bundle:** `pnpm action:build` left the bundle unchanged, so there is nothing new to commit there.
+- **Not wired in yet:** the UI does not call `preferredChoice` or pass `basis` to `/api/fix`. That is task 6.

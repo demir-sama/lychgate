@@ -1,0 +1,33 @@
+I'll start by reading the spec files.
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cat lib/classify/classify.ts; grep -n "Evidence" -r lib --include=*.ts -l; cat components/graveyard/spirits.ts | grep -n -i -B2 -A4 ghost; grep -rn -i "ghost" README.md tests/*.ts | grep -...
+[tool] status: Completed
+[tool] Running: grep -rn "redirect to home\|Soft-404: returns" tests components app lib README.md | head; sed -n 1,40p tests/classify.test.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git status --short | head; cp lib/classify/classify.ts tests/fixtures/classify-oracle.ts && sed -i 's#"../fetch/http"#"@/lib/fetch/http"#; 1i ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='lib/classify/classify.ts' s=open(p).read() s=s.replace(""" drift?: { similarity: number; snapshotTimestamp: string }; };"...
+[tool] status: Completed
+The Action bundle test fails because `lib/` changed. I'll rebuild the bundle, and the MCP bundle if it's tracked.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm action:build 2>&1 | tail -3; git ls-files packages/lychgate-mcp/dist | head -2; pnpm test 2>&1 | grep -E "Test Files|Tests |FAIL"; pnpm t...
+[tool] status: Completed
+Next I'll tick the task and add the usage line.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='.kiro/specs/epitaph/tasks.md' s=open(p).read() s=s.replace("- [ ] 2. Classification.","- [x] 2. Classification.",1) open(...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -c "epitaph\` task 2" KIRO_USAGE.md
+[tool] status: Completed
+Task 2 of the epitaph spec is done. `pnpm test` passes (541 tests in 41 files), and `pnpm typecheck` and `pnpm secret-scan` are clean. I haven't committed anything or touched `.kiro/agents`.
+
+- **Classifier:** `Evidence` has a new `epitaph?: string` field. A 2xx page with an epitaph is now Ghost at 0.85, and the first reason is `Returns 200, but the page is an epitaph: "…"`. Quotes longer than 160 characters are cut with "…".
+- **Precedence:**
+  - A drift match of 0.8 or more still gives Living.
+  - An archive URL still gives Living.
+  - The app-shell Restless branch is skipped when an epitaph is set.
+  - An epitaph combined with other ghost signals gives at most 0.95, with the epitaph reason first.
+- **Blurb and README:** The Ghost blurb in `components/graveyard/spirits.ts` and the README class row both gain the clause "or a 200 that is only a eulogy for the thing you cited". No existing test pinned the old blurb text.
+- **Tests:** The new tests are in `tests/epitaph-classify.test.ts`. They cover each task case and the R2.6 regressions. A fast-check property compares `classify()` with a frozen copy of the old function (`tests/fixtures/classify-oracle.ts`) and requires identical verdicts whenever there is no epitaph. I ran the tests before the change and they failed, as expected.
+- **Action bundle:** `lib/` changed, so I ran `pnpm action:build` and `action/dist/index.js` is updated. No MCP `dist` is tracked, so `pnpm mcp:build` wasn't needed.
+- **Bookkeeping:** Task 2 is ticked in `.kiro/specs/epitaph/tasks.md`. `KIRO_USAGE.md` has a dated line under "Milestone 4: epitaph" saying it was built in Kiro CLI by the gravedigger agent via `scripts/kiro/run-task.sh epitaph 2`.
+
+I didn't extend `tests/classify.test.ts`. The task said "extend", but the new cases sit in `tests/epitaph-classify.test.ts`, and the map in `tasks.md` lists both files.

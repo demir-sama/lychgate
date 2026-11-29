@@ -34,5 +34,8 @@ export function useLookups() {
     setLookups((l) => ({ ...l, [url]: next }));
   }, []);
 
-  return { lookups, lookup, reset };
+  // Same call, named for the button: the caller decides which links and how many at once.
+  const lookupMany = lookup;
+
+  return { lookups, lookup, lookupMany, reset };
 }

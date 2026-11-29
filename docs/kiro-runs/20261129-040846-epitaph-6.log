@@ -1,0 +1,40 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && wc -l components/Scanner.tsx lib/fix/panel.ts lib/patch/choice.ts tests/fix-ui.test.ts components/graveyard/FixPanel.tsx && cat lib/patch/choi...
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat components/Scanner.tsx
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat components/graveyard/useLookups.ts* ; sed -n 1,60p tests/fix-ui.test.ts; grep -n "describe\|^import" tests/fix-ui.test.ts | head -40; grep...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 60,135p tests/fix-ui.test.ts; sed -n 1,60p lib/fix/plan.ts; grep -n "Fix it" -A8 README.md | sed -n 1,14p; grep -n "task 6\|\[ \] 6" -r...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='tests/fix-ui.test.ts' s=open(p).read() s=s.replace('import type { Doc } from "@/lib/scan/types";','''import { BASES } fro...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -rn "panel" tests/*.ts | grep -i "import\|readFile" | head
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' import re p='lib/fix/panel.ts' s=open(p).read() s=s.replace("must not import `./plan` (it pulls in the server-side GitHub cl...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='README.md' s=open(p).read() old="- **Without a token** the downloads stay as they were" new="""- **Which address each lin...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "Which address each link gets" README.md; git diff --stat
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm secret-scan 2>&1 | tail -3; python3 - <<'EOF' p='.kiro/specs/epitaph/tasks.md' s=open(p).read() s=s.replace('- [ ] 6. Prefer','- [x] 6. P...
+[tool] status: Completed
+Task 6 of the `epitaph` spec is built, and `pnpm test` (43 files, 591 tests), `pnpm typecheck` and `pnpm secret-scan` pass. I did not run the browser pass the task asks for, so that part is still open. I ticked the task anyway, as you asked, and the `KIRO_USAGE.md` line says the browser pass was not run.
+
+I wrote the tests first in `tests/fix-ui.test.ts`, then the code:
+
+- **Button:** "Look for living replacements" shows only after a finished scan, never during one, and only when there are links to look up. One press looks up at most 20 chosen links, two at a time. Nothing starts a lookup except the press.
+- **Choices:** once a lookup finishes, links you haven't touched move to `preferredChoice`. Any link you chose yourself (in the séance or on the card) keeps your choice.
+- **Payload:** the `/api/fix` body now carries `basis` per replacement, taken from a new `basisMap` in `lib/patch/choice.ts`. Without a basis the old wording stays.
+- **Files:**
+  - New `lib/patch/lookups.ts` holds the pure rules.
+  - `fixPreview` in `lib/fix/panel.ts` takes an optional `bases` argument.
+  - `components/graveyard/useLookups.ts` exposes `lookupMany` to the button handler.
+  - `components/Scanner.tsx` wires the button and the seeding together.
+  - The README "Fix it" section now states the order: living replacement, snapshot from before the cite date, snapshot from after it, then keep.
+- **Docs:** `tasks.md` has task 6 ticked, and `KIRO_USAGE.md` has the dated line saying it was built in Kiro CLI by the `gravedigger` agent via `scripts/kiro/run-task.sh epitaph 6`.
+
+I did not commit and did not touch `.kiro/agents`. The Action bundle needed no rebuild, since none of these files go into it.
+
+Still to do: the browser pass (focus order, Esc, keyboard, 390 and 320 px, Daylight), to be recorded in `docs/kiro-runs/`.

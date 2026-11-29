@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LinkClass } from "@/lib/classify/classify";
 import { fixPreview, scanFixTarget } from "@/lib/fix/panel";
-import { choiceSummary, defaultChoice, reasonText, replacementMap, type Choice, type Found } from "@/lib/patch/choice";
+import { basisMap, choiceSummary, defaultChoice, reasonText, replacementMap, type Choice, type Found } from "@/lib/patch/choice";
+import { LOOKUP_CONCURRENCY, lookupButtonVisible, lookupTargets, runPool, seedChoices } from "@/lib/patch/lookups";
 import { patchMarkdown, unifiedDiff } from "@/lib/patch/patch";
 import type { Doc, LinkResult, ScanEvent, ScanSummary } from "@/lib/scan/types";
 import { GateScene } from "./graveyard/GateScene";
@@ -15,45 +16,16 @@ import { SpiritIcon } from "./graveyard/icons";
 import { Plot } from "./graveyard/Plot";
 import { Seance } from "./graveyard/Seance";
 import { useLookups } from "./graveyard/useLookups";
+import { LOST_WEB_ID, PRESETS, SAMPLE_MD, type Mode } from "@/lib/presets";
+import { wayBackCount, wayBackLine, wayBackTargets } from "@/lib/scan/wayback";
 import { play } from "@/lib/sound/sound";
 import { toShared } from "@/lib/report/report";
 import { ORDER, RESURRECTABLE, SPIRITS, fmtTs } from "./graveyard/spirits";
 
-type Mode = "github" | "site" | "markdown";
 const MODES: Array<[Mode, string]> = [
   ["github", "GitHub repo"],
   ["site", "Website"],
   ["markdown", "Markdown"],
-];
-
-const SAMPLE_MD = `# Reading list
-
-- [dtach](https://github.com/bogner/dtach)
-- [HTML 4.01 spec](https://www.w3.org/TR/html4/)
-- [kubectl overview (moved)](https://kubernetes.io/docs/user-guide/kubectl-overview/)
-- [A page that never existed](https://www.w3.org/this/page/was/never/here)
-- [Unregistered domain](https://lychgate-demo-unregistered-domain-example.com/docs)
-- [Cloud metadata (refused)](http://169.254.169.254/latest/meta-data/)
-`;
-
-const LOST_WEB_MD = `# The lost web: links the whole world once shared
-
-- [A GeoCities home page](http://www.geocities.com/SiliconValley/Lakes/)
-- [Google Reader](https://www.google.com/reader/)
-- [Vine](https://vine.co/)
-- [Google+](https://plus.google.com/)
-- [del.icio.us popular bookmarks](http://del.icio.us/popular/)
-- [A Yahoo! Answers thread](https://answers.yahoo.com/question/index?qid=20120601000000AAexample)
-- [Internet Explorer 6 downloads](http://www.microsoft.com/windows/ie/ie6/)
-- [The original Space Jam site](https://www.spacejam.com/1996/)
-- [Wikipedia](https://www.wikipedia.org/)
-`;
-
-const PRESETS: Array<{ label: string; mode: Mode; value: string; citeDate?: string }> = [
-  { label: "the-art-of-command-line", mode: "github", value: "jlevy/the-art-of-command-line" },
-  { label: "sindresorhus/awesome", mode: "github", value: "sindresorhus/awesome" },
-  { label: "a haunted reading list", mode: "markdown", value: SAMPLE_MD },
-  { label: "the lost web", mode: "markdown", value: LOST_WEB_MD, citeDate: "2012-06-01" },
 ];
 
 const BESTIARY: LinkClass[] = ["living", "tombstone", "ghost", "drifted", "zombie"];
@@ -87,7 +59,7 @@ export default function Scanner() {
   const [summary, setSummary] = useState<ScanSummary | null>(null);
   const [filter, setFilter] = useState<LinkClass | "all">("all");
   const [choices, setChoices] = useState<Record<string, Choice>>({});
-  const { lookups, lookup, reset: resetLookups } = useLookups();
+  const { lookups, lookup, lookupMany, reset: resetLookups } = useLookups();
   const [openGrave, setOpenGrave] = useState<string | null>(null);
   const [daylight, setDaylight] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -98,6 +70,13 @@ export default function Scanner() {
   const [badgeCopied, setBadgeCopied] = useState(false);
   const [scanTarget, setScanTarget] = useState<{ slug: string; defaultBranch: boolean } | null>(null);
   const [fixOpen, setFixOpen] = useState(false);
+  // The preset the input still matches (any edit clears it), and the preset the last scan started from (epitaph R6.2).
+  const [presetId, setPresetId] = useState<string | null>(null);
+  const [scanPreset, setScanPreset] = useState<string | null>(null);
+  const [counting, setCounting] = useState(false);
+  const countedFor = useRef<unknown>(null);
+  // Links whose choice the person set themselves; lookups never overwrite these (epitaph R5.10).
+  const touched = useRef(new Set<string>());
   const fixBtnRef = useRef<HTMLButtonElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
@@ -154,7 +133,36 @@ export default function Scanner() {
   const replacements = useMemo(() => replacementMap(results, choices, found), [results, choices, found]);
 
   const patched = useMemo(() => docs.map((d) => ({ doc: d, ...patchMarkdown(d.content, replacements) })), [docs, replacements]);
-  const fix = useMemo(() => fixPreview(docs, replacements), [docs, replacements]);
+  const bases = useMemo(() => basisMap(results, choices, found), [results, choices, found]);
+  const fix = useMemo(() => fixPreview(docs, replacements, bases), [docs, replacements, bases]);
+  const targets = useMemo(() => lookupTargets(results, choices, lookups), [results, choices, lookups]);
+  const [looking, setLooking] = useState(false);
+
+  // Once lookups have answered, links the person has not touched follow preferredChoice (R5.1, R5.9).
+  useEffect(() => {
+    setChoices((c) => seedChoices(results, c, touched.current, lookups));
+  }, [results, lookups]);
+
+  // Only the press starts lookups: at most 20, two at a time.
+  async function lookForReplacements() {
+    setLooking(true);
+    try {
+      await runPool(targets, LOOKUP_CONCURRENCY, (u) => lookupMany(u));
+    } finally {
+      setLooking(false);
+    }
+  }
+  // The lost-web count: once, right after that preset's scan ends, ask about dead links with no snapshot (R6.3).
+  useEffect(() => {
+    if (!summary || scanPreset !== LOST_WEB_ID || countedFor.current === summary) return;
+    countedFor.current = summary;
+    const t = wayBackTargets(results, {});
+    if (!t.length) return;
+    setCounting(true);
+    runPool(t, LOOKUP_CONCURRENCY, (u) => lookup(u)).finally(() => setCounting(false));
+  }, [summary, scanPreset, results, lookup]);
+  const showCount = !!summary && !running && scanPreset === LOST_WEB_ID && presetId === LOST_WEB_ID;
+  const countLine = showCount ? (counting ? "Counting the ways back…" : wayBackLine(wayBackCount(results, found))) : null;
   const changedCount = patched.reduce((n, p) => n + p.changed.length, 0);
 
   async function scan(e: React.FormEvent) {
@@ -170,7 +178,11 @@ export default function Scanner() {
     setTotal(0);
     setSummary(null);
     setChoices({});
+    touched.current = new Set();
     resetLookups();
+    setScanPreset(presetId);
+    setCounting(false);
+    countedFor.current = null;
     setFilter("all");
     setOpenGrave(null);
     setSeance(null);
@@ -297,6 +309,7 @@ export default function Scanner() {
 
   const choose = useCallback(
     (url: string, c: Choice) => {
+      touched.current.add(url);
       setChoices((m) => ({ ...m, [url]: c }));
       if (c !== "keep") cue("resurrect", true);
     },
@@ -334,6 +347,7 @@ export default function Scanner() {
 
   function applyPreset(p: (typeof PRESETS)[number]) {
     setMode(p.mode);
+    setPresetId(p.id);
     if (p.mode === "github") setRepo(p.value);
     else if (p.mode === "markdown") setMd(p.value);
     if (p.mode !== "github") setCiteDate(p.citeDate ?? "");
@@ -461,7 +475,10 @@ export default function Scanner() {
                 <label htmlFor="repo">Public repository</label>
                 <div className="field">
                   <span className="field-pre" aria-hidden="true">github.com/</span>
-                  <input ref={inputRef} id="repo" value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="owner/repo" required autoComplete="off" spellCheck={false} aria-describedby="repo-hint" />
+                  <input ref={inputRef} id="repo" value={repo} onChange={(e) => {
+                    setRepo(e.target.value);
+                    setPresetId(null);
+                  }} placeholder="owner/repo" required autoComplete="off" spellCheck={false} aria-describedby="repo-hint" />
                 </div>
                 <p className="hint" id="repo-hint">
                   Up to 20 Markdown files, README first. Git history dates each link, so we can find the snapshot from the day it was added.
@@ -471,7 +488,10 @@ export default function Scanner() {
             {mode === "site" && (
               <>
                 <label htmlFor="site">Page or sitemap URL</label>
-                <input ref={inputRef} id="site" type="url" value={site} onChange={(e) => setSite(e.target.value)} placeholder="https://example.com/blog/post" required autoComplete="url" spellCheck={false} />
+                <input ref={inputRef} id="site" type="url" value={site} onChange={(e) => {
+                    setSite(e.target.value);
+                    setPresetId(null);
+                  }} placeholder="https://example.com/blog/post" required autoComplete="url" spellCheck={false} />
                 <label className="check">
                   <input type="checkbox" checked={sitemap} onChange={(e) => setSitemap(e.target.checked)} /> Also read /sitemap.xml (up to 12 pages)
                 </label>
@@ -480,13 +500,19 @@ export default function Scanner() {
             {mode === "markdown" && (
               <>
                 <label htmlFor="md">Markdown, or one URL per line</label>
-                <textarea ref={inputRef} id="md" value={md} onChange={(e) => setMd(e.target.value)} rows={7} required spellCheck={false} />
+                <textarea ref={inputRef} id="md" value={md} onChange={(e) => {
+                  setMd(e.target.value);
+                  setPresetId(null);
+                }} rows={7} required spellCheck={false} />
               </>
             )}
             {mode !== "github" && (
               <div className="inline">
                 <label htmlFor="cite">Links cited on</label>
-                <input id="cite" type="date" value={citeDate} onChange={(e) => setCiteDate(e.target.value)} aria-describedby="cite-hint" />
+                <input id="cite" type="date" value={citeDate} onChange={(e) => {
+                    setCiteDate(e.target.value);
+                    setPresetId(null);
+                  }} aria-describedby="cite-hint" />
                 <span className="hint" id="cite-hint">
                   Optional. Turns on drift and takeover checks against that date.
                 </span>
@@ -540,6 +566,12 @@ export default function Scanner() {
             </p>
           ))}
         </div>
+
+        {countLine && (
+          <p className="status" role="status">
+            {countLine}
+          </p>
+        )}
 
         {!started && (
           <section className="bestiary" aria-labelledby="bestiary-h">
@@ -614,6 +646,11 @@ export default function Scanner() {
                         {copied ? "Copied ✓" : "Copy PR description"}
                       </button>
                     </>
+                  )}
+                  {lookupButtonVisible({ running, finished: !!summary, targets: targets.length }) && (
+                    <button type="button" className="btn btn-quiet" onClick={lookForReplacements} disabled={looking}>
+                      {looking ? "Looking…" : "Look for living replacements"}
+                    </button>
                   )}
                   {scanTarget?.defaultBranch && fix.files > 0 && (
                     <button ref={fixBtnRef} type="button" className="btn btn-quiet btn-fix" aria-haspopup="dialog" onClick={() => setFixOpen(true)}>
