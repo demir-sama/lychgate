@@ -2205,3 +2205,30 @@ summary:hover {
     padding: 14px;
   }
 }
+
+/* Its last words: the sentence a ghost page used to announce its end (existing tokens only). */
+.last-words {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--ghost);
+  border-radius: 0 8px 8px 0;
+  background: var(--card);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.last-words-label {
+  margin: 0 0 2px;
+  font: 0.72rem var(--font-mono), monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.last-words-text {
+  margin: 0;
+  font-style: italic;
+  color: var(--ink);
+}
+.evidence-quote {
+  list-style: none;
+  margin-left: -14px;
+}

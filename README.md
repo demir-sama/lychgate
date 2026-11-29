@@ -8,7 +8,7 @@ Lychgate is a haunted graveyard for broken links, built for [Kiroween 2026](http
 | --- | --- |
 | Living | Healthy: the lantern is lit |
 | Tombstone | 404 / 410 / the domain no longer resolves |
-| Ghost | Soft-404: returns 200 but the content is gone |
+| Ghost | Soft-404: returns 200 but the content is gone, or a 200 that is only a eulogy for the thing you cited |
 | Drifted | Live, but no longer says what it said when it was cited |
 | Zombie | Domain parked or re-registered since it was cited (a security risk) |
 | Restless | Couldn't confirm (bot-blocked, timeout, server error), so not called dead |
@@ -37,6 +37,8 @@ Working today:
 - Kiro hooks: the gravedigger agent scans every Markdown file it writes through `lychgate-mcp` (`postToolUse`), plus the test suites, `.env` write block, secret scan and spec checklist sync in `.kiro/hooks/lychgate.json`
 - **Fix it:** after a GitHub repo scan, open a pull request that applies the links you chose to resurrect (see [Fix it](#fix-it))
 - **GitHub Action:** check the Markdown of your own repo on every pull request and every week, inside the runner (see [GitHub Action](#github-action))
+- **Epitaphs:** a short page that only announces the end of the thing you cited (for example a farewell on a site's front page) is a Ghost, with the sentence shown as "Its last words". Long articles that merely mention a shutdown are not touched
+- **A way back count:** after the "lost web" preset finishes, one line says how many of its dead links have a Wayback snapshot or a verified living replacement
 - **Gravekeeper**, a Kiro Crew app that walks your watched repos weekly with Lychgate: [demir-sama/gravekeeper](https://github.com/demir-sama/gravekeeper)
 
 ## Fix it
@@ -45,8 +47,13 @@ After a scan of a public GitHub repository, "Open a pull request" in "Leave with
 
 - **Token:** a fine-grained GitHub token limited to that one repository, with Contents read and write and Pull requests read and write. For a repository you cannot push to, fork it and scan the fork.
 - **Your token is used for one request and not stored.** It goes through the Lychgate server to `api.github.com` only, and is never logged, cached or put in a URL.
+- **Which address each link gets:** a verified living replacement first, then the Wayback snapshot from before the link was cited, then a snapshot from after it, otherwise the link is left as it is. Replacements are looked up only when you press "Look for living replacements" (20 links at most, two at a time). Your own choice in the séance always wins, and the pull request table says why each link points where it does.
 - **Without a token** the downloads stay as they were: patched Markdown, unified diff and the PR description.
 - Private and archived repositories are refused. The route is `POST /api/fix`, limited to 5 requests per 10 minutes per IP.
+
+### Manual check
+
+After a deploy, scan these four links with cite date 2012-06-01: `https://example.com/`, a host that does not exist, `https://plus.google.com/` and `https://vine.co/`. Expect Living, Tombstone, Drifted (with a snapshot from before the cite date) and Ghost. No automated test depends on the live network, so a person runs this by hand.
 
 ## GitHub Action
 
