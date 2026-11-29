@@ -1,11 +1,11 @@
 import { ReportInputSchema, summarize } from "@/lib/report/report";
 import { saveReport, sharingEnabled } from "@/lib/report/store";
-import { RateLimiter } from "@/lib/util/ratelimit";
+import { createLimiter } from "@/lib/util/ratelimit-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const limiter = new RateLimiter(10, 10 * 60_000);
+const limiter = createLimiter({ bucket: "report", limit: 10, windowMs: 10 * 60_000 });
 const MAX_BYTES = 600_000;
 
 function clientIp(req: Request): string {
@@ -16,7 +16,7 @@ function clientIp(req: Request): string {
 /** Save a finished scan as a public, read-only report for 30 days. */
 export async function POST(req: Request) {
   if (!sharingEnabled()) return Response.json({ error: "Sharing is not configured on this deployment." }, { status: 503 });
-  const rl = limiter.check(clientIp(req));
+  const rl = await limiter.check(clientIp(req));
   if (!rl.ok) return Response.json({ error: `Too many shares. Try again in ${rl.retryAfterS}s.` }, { status: 429, headers: { "retry-after": String(rl.retryAfterS) } });
   const len = Number(req.headers.get("content-length") ?? 0);
   if (len > MAX_BYTES) return Response.json({ error: "Report too large." }, { status: 413 });

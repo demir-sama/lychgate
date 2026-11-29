@@ -98,7 +98,6 @@ body {
   background: linear-gradient(180deg, var(--bg) 0, var(--bg2) 100%);
   color: var(--ink);
   font: 16px/1.55 var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  overflow-x: hidden;
 }
 a {
   color: var(--accent);
@@ -149,6 +148,8 @@ kbd {
 .fogfield {
   position: fixed;
   inset: 0;
+  overflow: hidden; /* the spans are wider than the screen on purpose */
+  contain: paint; /* second guard: nothing paints or scrolls outside the box */
   pointer-events: none;
   z-index: 0;
   opacity: calc(0.15 + var(--fog) * 0.85);
@@ -1421,6 +1422,7 @@ summary:hover {
 /* the séance dialog */
 .seance {
   width: min(1100px, calc(100vw - 32px));
+  max-width: calc(100vw - 2rem);
   max-height: calc(100dvh - 32px);
   padding: 0;
   border: 1px solid var(--line2);
@@ -2113,6 +2115,7 @@ summary:hover {
 /* the "Open a pull request" dialog */
 .fixpanel {
   width: min(520px, calc(100vw - 32px));
+  max-width: calc(100vw - 2rem);
   max-height: calc(100dvh - 32px);
   padding: 0;
   border: 1px solid var(--line2);
