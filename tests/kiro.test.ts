@@ -109,3 +109,25 @@ describe("mobile-layout-suite hook", () => {
     expect(re.test("lib/scan/engine.ts")).toBe(false);
   });
 });
+
+describe("mirror-sanitizer-suite hook", () => {
+  const h = hooks.hooks.find((x) => x.name === "mirror-sanitizer-suite")!;
+  it("fires on any TypeScript file under lib/mirror/ and nowhere else", () => {
+    expect(h.trigger).toBe("PostFileSave");
+    expect(h.enabled).not.toBe(false);
+    const re = new RegExp(h.matcher!);
+    expect(re.test("lib/mirror/sanitize.ts")).toBe(true);
+    expect(re.test("lib/mirror/extract.ts")).toBe(true);
+    expect(re.test("lib/mirror/build.ts")).toBe(true);
+    expect(re.test("lib/classify/classify.ts")).toBe(false);
+    expect(re.test("lib/fetch/guard.ts")).toBe(false);
+    expect(re.test("tests/mirror-xss.test.ts")).toBe(false);
+  });
+  it("runs the mirror test files that exist, and at least the task 1 files match its filter", () => {
+    expect(h.action).toMatchObject({ type: "command", command: "pnpm vitest run tests/mirror-" });
+    for (const f of ["mirror-sanitize", "mirror-extract", "mirror-xss"]) {
+      expect(existsSync(path.join(root, `tests/${f}.test.ts`)), f).toBe(true);
+      expect(`tests/${f}.test.ts`.includes("tests/mirror-")).toBe(true);
+    }
+  });
+});
