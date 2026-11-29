@@ -17,14 +17,32 @@ Lychgate is a haunted graveyard for broken links, built for [Kiroween 2026](http
 Each grave shows cause of death, evidence, confidence and the Wayback Machine snapshot closest **before** the date the link was added (for GitHub repos, read from git history). Pick which links to resurrect, then download the patched Markdown, a unified diff, a ready PR description or a report.
 
 **Live:** https://lychgate-taupe.vercel.app
-**Demo video:** https://www.youtube.com/watch?v=PhRWQrvAeDo
+**Demo video:** https://drive.google.com/file/d/14VRvTOsr3YWh7Z12Me6_0ZDvwIdBiHyN/view (v3.2)
 **A real Fix it pull request:** https://github.com/demir-sama/awesome-css/pull/1 (opened from the live site, 29 Nov 2026, on a fork of [sotayamashita/awesome-css](https://github.com/sotayamashita/awesome-css): 18 dead links replaced with Wayback snapshots, one file)
 
 **A second real pull request, with the Why column:** https://github.com/demir-sama/awesome-css/pull/2 (opened from the live site on 29 Nov 2026 after the epitaph milestone: 19 links, one file; 18 point at Wayback snapshots and one, a dead Kubernetes docs page, at a living replacement found in the same site's sitemap). That fork gained one disclosed demo line (commit fad73c5, a link to `kubernetes.io/docs/user-guide/kubectl-overview/`, which answers 404) so the demo has a link with a living replacement; the upstream README has none.
 
-## Status: milestone 3
+## Kiro scorecard
 
-Working today:
+| Kiro feature | Used | Where | Honest limits |
+| --- | --- | --- | --- |
+| IDE | No | Not opened for this project | Everything Kiro wrote came from Kiro CLI. |
+| Web | No | Not used | |
+| Powers | No | None installed; there is no `.kiro/powers` | The task 3 transcript says the Neon power was not consulted, so the rate limiter follows `lib/report/store.ts`. |
+| Specs | Yes | `.kiro/specs/`: 8 here, 1 in the Gravekeeper repo | EARS requirements, design and tasks. The first scanner spec was expanded after the code existed (milestone 1). |
+| Steering files | Yes | `.kiro/steering/`: 7 files | `responsive.md` was added by Kiro in ship-polish task 1. |
+| Custom agent | Yes | `.kiro/agents/gravedigger.json` | Runs one spec task per headless session through `scripts/kiro/run-task.sh`. `git push`, `git commit`, `curl`, `vercel` and `.env` access are denied, so commits and the deploy were made outside Kiro. |
+| Hooks | Yes | 7 in `.kiro/hooks/lychgate.json`, 2 on the agent | Kiro CLI shows `postToolUse` output to the person, not to the model. |
+| MCP server | Yes | `packages/lychgate-mcp`, used as `@lychgate` and by `dogfood-doc-links` | Built in Kiro CLI (milestone 3). The hook scans Markdown the agent writes. |
+| Property-based tests | Yes | fast-check in 26 test files under `tests/` | Pure logic only. No test depends on the live network. |
+| Kiro Crew app | Yes | [demir-sama/gravekeeper](https://github.com/demir-sama/gravekeeper) | Built and verified in a real Crew gateway. Its design and tasks were written after the build (ship-polish task 7). |
+| Transcripts | Yes | 48 files in `docs/kiro-runs/` | Task commits were made by an AI assistant outside Kiro after the suite passed. |
+| Credits | Yes | 95.40 of 4,000 (`/usage`, 26 Nov 2026) | Last figure recorded. Later runs are not counted here; the owner updates it at submission. |
+
+Not built in Kiro: milestones 1, 1b and 2 (the original scanner, the haunted UI, sharing, sound), the demo video and the deploy. See [KIRO_USAGE.md](KIRO_USAGE.md).
+
+## What works today
+
 - Scanner for GitHub repos (README + up to 20 Markdown files, cite dates from git history, no token needed), web pages / sitemaps, and pasted Markdown or URL lists (≤ 300 links)
 - SSRF-hardened fetch layer (DNS checked before every hop *and* at socket connect), HEAD→GET, 8 s timeouts, 5 redirects, 512 KB body cap, 8 requests per host
 - Classifier for all seven states, Wayback CDX/Availability lookup, RDAP takeover checks
@@ -41,6 +59,11 @@ Working today:
 - **GitHub Action:** check the Markdown of your own repo on every pull request and every week, inside the runner (see [GitHub Action](#github-action))
 - **Epitaphs:** a short page that only announces the end of the thing you cited (for example a farewell on a site's front page) is a Ghost, with the sentence shown as "Its last words". Long articles that merely mention a shutdown are not touched
 - **A way back count:** after the "lost web" preset finishes, one line says how many of its broken links (dead, unsafe or drifted) have a Wayback snapshot or a verified living replacement, with the dead and drifted counts named so it agrees with the summary above it
+- **Same-origin rule on `/api/scan`:** a browser request from another origin is refused with 403 before the limiter runs; scripts that send no browser headers still work (see [API](#api))
+- **A limiter shared across instances:** the four API routes count requests in a Neon `rate_limits` table (SQL in [Run locally](#run-locally)); without the table they fall back to per-instance memory
+- **Clear Website tab errors**, a metadata and preview image for links shared on social sites, and a phone-width fix for the séance dialog
+- **Judge notes:** a two-minute path through the product in [docs/TESTING.md](docs/TESTING.md)
+- **CI:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs typecheck, tests, the secret scan and a build on every pull request and push to `main`
 - **Gravekeeper**, a Kiro Crew app that walks your watched repos weekly with Lychgate: [demir-sama/gravekeeper](https://github.com/demir-sama/gravekeeper)
 
 ## Fix it
@@ -116,6 +139,19 @@ CREATE TABLE IF NOT EXISTS reports (
 );
 ```
 
+Rate limits are shared across serverless instances through a second table (owner step: run it once; the app never creates it). Until the table exists, the limiter falls back to per-instance memory, so the limits stay best effort:
+
+```sql
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key text NOT NULL,
+  window_start timestamptz NOT NULL,
+  hits int NOT NULL,
+  PRIMARY KEY (key, window_start)
+);
+```
+
+Keys are `HMAC-SHA256(secret, bucket:ip)`, so no IP is stored. The secret is `RATE_LIMIT_SECRET` (16 characters or more) or, when that is unset, derived from `DATABASE_URL`. Windows are fixed, so a burst across a window boundary can reach twice the limit. A database error or a 2 s timeout falls back to memory and never blocks a scan. Rows older than an hour are deleted on about one request in twenty.
+
 If your machine uses a fake-IP DNS proxy (every host resolves into 198.18.0.0/15), set `LYCHGATE_DEV_ALLOW_FAKE_IP=1` for local dev. It is ignored in production and on Vercel.
 
 ## API
@@ -129,6 +165,8 @@ If your machine uses a fake-IP DNS proxy (every host resolves into 198.18.0.0/15
 ```
 
 Response: `application/x-ndjson`, one event per line: `status`, `meta`, `result` (one per link), `done`.
+
+A browser request from another origin (a mismatched `Origin`, `Origin: null`, or `Sec-Fetch-Site` other than `same-origin` or `none`) is refused with 403 before the limiter runs. Scripts that send neither header are still accepted and held by the rate limit.
 
 `POST /api/replacement` with `{ "url": "https://…" }` (same-origin) returns `{ replacement: { url, reason, confidence } | null, timedOut }`.
 
