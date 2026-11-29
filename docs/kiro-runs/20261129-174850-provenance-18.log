@@ -1,0 +1,41 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat scripts/provenance.mjs scripts/provenance.d.mts && wc -l tests/provenance.test.ts && sed -n 1,60p tests/provenance.test.ts && ls docs/kiro...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate/docs/kiro-runs && for p in 'Running: cp ' 'Running: .*&& cp ' 'Running: mv ' 'Running: .*sed -i' 'Running: .*python' 'Running: .*echo .*> ' 'Runn...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p=".kiro/specs/provenance/requirements.md" s=open(p).read() s=s.replace("""2. THE Auditor SHALL ignore every transcript line...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat >> tests/provenance.test.ts <<'EOF' // ---- Requirement 8: shell writes and full paths (provenance task 18) ---- import { parseTranscriptP...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p="scripts/provenance.mjs" s=open(p).read() a=s.index("const EVIDENCE_LINE") b=s.index("/**\n * Maps each Base_Name") new=''...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 3p docs/KIRO_PROVENANCE.md; cp docs/KIRO_PROVENANCE.md /tmp/prov-old.md; pnpm provenance && sed -n 3p docs/KIRO_PROVENANCE.md; diff /tm...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' import re def load(p): d={} for l in open(p): m=re.match(r"\| `(.+?)` \| (.+?) \| ",l) if m:d[m.group(1)]=m.g...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "FAIL|×|Test Files|Tests " | head
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls docs/kiro-runs | wc -l; ls docs/kiro-runs | grep -c '\.log$'; pnpm vitest --run tests/ship-polish-docs.test.ts 2>&1 | grep -E "expected|Exp...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/| 88 files in `docs\/kiro-runs\/` |/| 89 files in `docs\/kiro-runs\/` |/' README.md KIRO_USAGE.md && cat >> KIRO_USAGE.md <<'EOF' - ...
+[tool] status: Completed
+Task 18 is done. `pnpm test` passes (100 files, 2,941 tests), `pnpm typecheck` is clean and `pnpm provenance:check` exits 0. `package.json` is unchanged, and I didn't touch `.kiro/agents` or commit.
+
+**What changed**
+- **Spec:** I amended `requirements.md` and `design.md` first. R1.2 now ignores only the `[tool] Running` lines that are not shell writes. The new Requirement 8 covers shell writes and full-path evidence.
+- **Tests first:** I added the tests to `tests/provenance.test.ts` and saw 20 of them fail before the code existed. They cover 6 recorded lines from the core-rebuild transcripts that must count and 6 that must not, plus the full-path behaviour. Two fast-check properties cover "never throws" and "no `/tmp/` or `/dev/` path in the output". `classify` is also checked for totality and determinism.
+- **Code:** `scripts/provenance.mjs` gains `parseTranscriptPaths`, which reads `cat >`, `cat >>`, `tee` and `tee -a` in `[tool] Running:` lines. It also records full paths for `Creating` and `Editing` lines that give a directory. `parseTranscript` keeps its contract and returns base names only. `classify` tries the full path first. The types are in `scripts/provenance.d.mts`.
+- **Housekeeping:** I ticked task 18 in `tasks.md`. I added the dated line to `KIRO_USAGE.md` (the IDE built the auditor, the CLI extended it, and why). I changed the transcript count in both scorecards from 88 to 89, because this run's log counts as a file on disk.
+
+**Effect of `pnpm provenance`**
+- 15 rows moved to `Kiro`: 14 from "outside Kiro" and 1 from "ambiguous".
+- 1 row moved from "outside Kiro" to "ambiguous".
+- The header now reads Kiro 66, ambiguous 11, outside 29 (it was 51, 11, 44).
+- I did not hand-edit `docs/KIRO_PROVENANCE.md`.
+
+**Files still not `Kiro`**
+- **11 ambiguous:** no transcript gives their full path, and another file shares the base name. They are the `route.ts` files under `app/`, plus `lib/fetch/http.ts`, `lib/mirror/http.ts` and `lib/scan/wayback.ts`.
+- **29 outside Kiro:** no transcript names them, or the write line was cut at about 200 characters before the path appeared in full. Examples are `components/graveyard/Plot.tsx` and `lib/domain/rdap.ts`.
+
+The parser does not track `cd`. A path after `cd /elsewhere &&` is read as relative to the repository. I wrote this limit into `design.md`.

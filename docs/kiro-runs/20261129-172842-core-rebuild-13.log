@@ -1,0 +1,69 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && rg -n "fc\.date\(" tests; wc -l tests/pin-archive-domain.test.ts tests/pin-patch-report.test.ts; ls tests/pin-*.test.ts
+[tool] status: Completed
+Lines 31, 1846, 1915, 1929 need the flag. Let me view the failing property and sample areas.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1838,1870p tests/pin-archive-domain.test.ts; sed -n 1,30p tests/pin-archive-domain.test.ts | head -40
+[tool] status: Completed
+Apply the archive-domain edits.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' import re p='tests/pin-archive-domain.test.ts' s=open(p).read() for a in ['max: new Date("2030-12-31T23:59:59Z") })','max: new...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && rg -n "every generated id is accepted|changes only the targeted URLs and the diff applies" tests/pin-patch-report.test.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 2700,2790p tests/pin-patch-report.test.ts; sed -n 2950,2990p tests/pin-patch-report.test.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "badgeSvg" -A25 lib/report/report.ts | head -60; grep -n "^const text\b" tests/pin-patch-report.test.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='tests/pin-patch-report.test.ts' s=open(p).read() old=''' expect(svg).not.toContain(label.includes("<") ? label : "\\u0000ne...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && time (for i in $(seq 100); do pnpm vitest run tests/pin-patch-report.test.ts >/dev/null 2>&1 || { echo FAIL $i; break; }; done; echo done)
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && time (for f in tests/pin-classify tests/pin-extract tests/pin-fetch-net tests/pin-github-scan tests/pin-ui-grave tests/pin-ui-scan tests/pin-u...
+[tool] status: Completed
+Now the mcp test: 30 alone, then twice in full suite after a rebuild.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm mcp:build >/dev/null 2>&1; for i in $(seq 30); do pnpm vitest run tests/mcp.test.ts >/dev/null 2>&1 || { echo FAIL $i; break; }; done; ec...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && rg -ln "mcp:build|lychgate-mcp/dist" tests scripts vitest.config.mts; cat vitest.config.mts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && rg -n "mcp:build|lychgate-mcp/dist|rmSync|mcp-build" tests/dogfood-hook.test.ts tests/mcp-package.test.ts tests/mcp-pack.test.ts tests/publish...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='scripts/mcp-build.mjs' s=open(p).read() s=s.replace('import { build } from "esbuild";\n','import { renameSync } from "node:...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && head -5 scripts/mcp-build.mjs; grep -c renameSync scripts/mcp-build.mjs
+[tool] status: Completed
+Good. Now the full suite twice after rebuild, plus typecheck.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && for i in 1 2; do pnpm mcp:build >/dev/null 2>&1; pnpm test 2>&1 | tail -6; done; pnpm typecheck 2>&1 | tail -3; ls packages/lychgate-mcp/dist;...
+[tool] status: Completed
+Full suite failed; look.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | rg -n "FAIL|✗|×|AssertionError|Error" | head -20
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && rg -n "^- \[ \]" .kiro/specs/resurrection/tasks.md; git status --short | head -20; ls docs/kiro-runs | wc -l; pnpm test 2>&1 | sed -n 76,110p
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/| 85 files in `docs\/kiro-runs\/`/| 87 files in `docs\/kiro-runs\/`/' README.md KIRO_USAGE.md && grep -n "files in \`docs/kiro-runs"...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='KIRO_USAGE.md' s=open(p).read() a="via `scripts/kiro/run-task.sh core-rebuild 10`.\n### Reviewed and changed outside Kiro\n...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -c "core-rebuild\` task 13" KIRO_USAGE.md; grep -n "task 13" KIRO_USAGE.md | cut -c1-60
+[tool] status: Completed
+Task 13 is done and ticked. `pnpm typecheck` passes, but `pnpm test` still has one failure that this task didn't cause: 2,908 of 2,909 tests pass.
+
+**The failure:** `tests/mirror-docs.test.ts` ("ticks tasks 1 to 6") fails because `.kiro/specs/resurrection/tasks.md` now has an unticked task 7 (the capture-date fix). That entry isn't from this task. Core-rebuild rules say not to edit another spec, so I left it. It passes once resurrection task 7 is run and ticked, or if the test is changed to match the new task.
+
+**What changed** (nothing under `lib/`, `components/` or `app/`):
+- **`tests/pin-archive-domain.test.ts`:**
+  - All four `fc.date(` calls now have `noInvalidDate: true`, and `rg` confirms no other call in `tests/` lacks it.
+  - Three of the four recorded seeds (410802609, -1571981718, -341633272) run as extra checks every time. They use the changed generators, so they don't replay the old failures exactly. The first seed (-393495506) went on the pickSnapshot property itself as a fixed run seed, not an example, so it is also only a fixed run.
+  - A new plain test checks that a snapshot with an unparseable timestamp is skipped.
+- **`tests/pin-patch-report.test.ts`:**
+  - The badge property now checks the label where it is embedded: `<title>` holds the escaped label, never the raw one.
+  - It carries the counterexamples as `examples`.
+  - The patch property's prose generator starts with a letter, so no line becomes an indented code block.
+- **Flake loops, no failures:**
+  - `pin-archive-domain` and `pin-patch-report`: 100 runs each.
+  - `pin-classify`, `pin-extract`, `pin-fetch-net`, `pin-github-scan`, `pin-ui-grave`, `pin-ui-scan`, `pin-ui-seance` and `pin-util-scan`: 30 runs each.
+- **`tests/mcp.test.ts`:** it never failed, in 30 runs alone, 30 runs with the other three bundle-using files (`mcp-package`, `mcp-pack`, `dogfood-hook`), or two full suites after `pnpm mcp:build`.
+  - **Likely cause:** three test files run `pnpm mcp:build` at once, while `mcp.test.ts` and `dogfood-hook.test.ts` start `dist/index.js` mid-write.
+  - **Fix:** `scripts/mcp-build.mjs` now builds to a per-process temp file and renames it into place. A static test in `tests/mcp-package.test.ts` checks this. I couldn't reproduce the failure, so this doesn't prove the race is gone.
+- **Docs:** I updated the transcript count to 87 in both scorecards (it was 85), since the disk now holds 87. I added the dated task 13 line to `KIRO_USAGE.md`, plus the "Reviewed and changed outside Kiro" line crediting the orchestrator with finding the cause.
+
+I didn't touch `.kiro/agents` and made no commit.
