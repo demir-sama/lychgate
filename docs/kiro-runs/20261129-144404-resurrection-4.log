@@ -1,0 +1,46 @@
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate/.kiro/specs/resurrection && ls && cat tasks.md && wc -l requirements.md design.md
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate/.kiro/specs/resurrection && grep -n "R8\." requirements.md; cat design.md
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls components components/graveyard lib/mirror scripts/qa; cat components/graveyard/useLookups.ts 2>/dev/null | head -80; cat components/gravey...
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat components/graveyard/Seance.tsx; grep -n "useLookups\|lookup" components/Scanner.tsx | head -30; sed -n 1,60p tests/fix-ui.test.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat app/api/mirror/route.ts | sed -n 1,140p; sed -n 40,70p lib/mirror/render.ts; sed -n 1,40p tests/epitaph-ui.test.ts; grep -n "GraveCard\|<S...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 700,760p components/Scanner.tsx; sed -n 1740,1775p app/globals.css; sed -n 90,106p lib/fix/plan.ts; grep -n "snapshot" lib/scan/types.t...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1,8p lib/mirror/render.ts; sed -n 1,12p lib/mirror/sanitize.ts; grep -n "^import" lib/mirror/model.ts lib/mirror/path.ts; sed -n 1,30p ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && mkdir -p x && rmdir x && cat > tests/mirror-ui.test.ts <<'EOF' import { readFileSync, readdirSync } from "node:fs"; import path from "node:pat...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > lib/mirror/client.ts <<'EOF' /** Pure rules for the "Resurrect a readable copy" interface (R8). No network, no DOM. */ import type { Lin...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' import re p='components/graveyard/GraveCard.tsx' s=open(p).read() s=s.replace('import { SpiritIcon } from "./icons";','impor...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i '197s/.*/ resetLookups();\n mirror.reset();/' components/Scanner.tsx && sed -n 190,200p components/Scanner.tsx && cat >> app/globals.cs...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/fast-check in 33 test files/fast-check in 34 test files/' README.md KIRO_USAGE.md && pnpm test 2>&1 | grep -E "FAIL|Expected|Receive...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/ship-polish-docs.test.ts 2>&1 | grep -B3 -A12 "AssertionError" | head -30; grep -n "transcriptCount\|pbtCount" tests/shi...
+[tool] status: Completed
+[tool] status: Failed
+[tool] Running: which google-chrome chromium chromium-browser chrome 2>&1 | head -3; ls "/Applications/Google Chrome.app" 2>&1 | head -2; ls node_modules/.pnpm | grep -i axe | head -2
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > docs/kiro-runs/20261129-resurrection-4-browser-pass.md <<'EOF' # resurrection task 4: browser pass (R8.6) Status: **not run in this sess...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "resurrection. task [34]\|^### " KIRO_USAGE.md | tail -8; pnpm secret-scan 2>&1 | grep "✗" | grep -v resurrection-2
+[tool] status: Completed
+Task 4 of the `resurrection` spec is done. `pnpm test` (1382 tests) and `pnpm typecheck` pass. `pnpm secret-scan` still fails on 4 findings. They are all in the task 2 transcript's `rec/` typescript, so they predate this task and I didn't touch them.
+
+I wrote `tests/mirror-ui.test.ts` first and then the code. It covers each point listed in the task, apart from the browser pass.
+
+- **Library code:** `lib/mirror/client.ts` holds `mirrorRequestOf`, `canResurrectCopy`, `describeMirrorFailure`, `downloadPlan` and a few small helpers.
+- **Button logic:** `components/graveyard/useMirror.ts` has a plain controller that enforces one request per press. It sends nothing during a scan, never resends a running or finished snapshot, and retries only after an error.
+- **Panel:** `components/graveyard/MirrorPanel.tsx` shows the button, the "Rebuilding a readable copy…" status line, the open link, the two downloads and the failure alert. Downloads use a Blob and revoke the object URL. It is text only.
+- **Wiring:** the panel appears in `Seance.tsx` for tombstone, ghost, zombie and drifted, and in `GraveCard.tsx` for tombstone, ghost and zombie. `Scanner.tsx` passes the state down and resets it on a new scan. Both components take `mirror` as an optional prop, so a card without it renders as before.
+- **CSS:** I added one block to `app/globals.css`, marked with comments, with no colour literals.
+
+**Browser pass and axe:** I did not run them. There was no network, so a scan can't produce a grave with a snapshot, and `/mirror/…` needs a live Wayback snapshot. `axe-core` is not installed, and this task can't add it. `docs/kiro-runs/20261129-resurrection-4-browser-pass.md` says so and lists what the owner should check.
+
+**Bookkeeping:** I ticked task 4 in `tasks.md` and added the dated line to `KIRO_USAGE.md`. The scorecard counts in both `README.md` and `KIRO_USAGE.md` are now 34 property-test files and 57 transcripts.
