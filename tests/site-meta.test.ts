@@ -86,7 +86,7 @@ describe("robots and sitemap (R2.5, R2.6)", () => {
     const r = robots();
     const rule = Array.isArray(r.rules) ? r.rules[0] : r.rules;
     expect(rule.allow).toBe("/");
-    expect(rule.disallow).toEqual(["/r/", "/api/"]);
+    expect(rule.disallow).toEqual(["/r/", "/api/", "/mirror/"]);
     expect(r.sitemap).toBe(`${SITE_URL}/sitemap.xml`);
   });
   it("lists the home page only", async () => {
@@ -94,6 +94,23 @@ describe("robots and sitemap (R2.5, R2.6)", () => {
     const { SITE_URL } = await import("../lib/site");
     const s = sitemap();
     expect(s.map((e) => e.url)).toEqual([`${SITE_URL}/`]);
+  });
+});
+
+describe("global headers skip /mirror/ (resurrection R6.12)", () => {
+  it("matches /, /r/x and /api/scan with the unchanged CSP, and not /mirror/…", async () => {
+    // @ts-expect-error Next ships this copy without type declarations
+    const { pathToRegexp } = (await import("next/dist/compiled/path-to-regexp")) as { pathToRegexp: (s: string) => RegExp };
+    const config = (await import("../next.config")).default;
+    const rules = await config.headers!();
+    expect(rules).toHaveLength(1);
+    const re = pathToRegexp(rules[0].source);
+    for (const p of ["/", "/r/x", "/api/scan", "/api/mirror", "/mirrors", "/favicon.ico"]) expect(re.test(p), p).toBe(true);
+    for (const p of [`/mirror/20120601123456/https%3A%2F%2Fa.test%2F`, "/mirror/x"]) expect(re.test(p), p).toBe(false);
+    const csp = rules[0].headers.find((h) => h.key === "Content-Security-Policy")!.value;
+    expect(csp).toBe(
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src https://web.archive.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    );
   });
 });
 
