@@ -26,3 +26,7 @@ This writes `extension/dist/lychgate-lens-0.1.0.zip`. Two builds give identical 
 - Host access to `https://lychgate-taupe.vercel.app/*` only, to call `/api/check`.
 
 See [PRIVACY.md](PRIVACY.md) for what is sent.
+
+## Browser smoke run
+
+`scripts/qa/extension-smoke.mjs` needs Chromium or Chrome for Testing. Chrome 137 and later branded builds ignore `--load-extension`, so the script cannot load the Lens there. Run `npx playwright install chromium`, then set `CHROME_PATH` to that binary. The script exits 2 with this message when the service worker does not appear in 15 seconds.

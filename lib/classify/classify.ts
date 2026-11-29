@@ -47,14 +47,45 @@ export type Evidence = {
 
 export type Verdict = { cls: LinkClass; confidence: number; reasons: string[] };
 
+const DAY_MS = 24 * 3600 * 1000;
 const round = (n: number) => Math.round(n * 100) / 100;
+const pct = (n: number) => Math.round(n * 100);
+const verdict = (cls: LinkClass, confidence: number, ...reasons: string[]): Verdict => ({ cls, confidence, reasons });
 
+/** True when the domain was registered more than a day after the link was cited. */
 function registeredAfterCite(ev: Evidence): boolean {
   if (!ev.rdap?.registered || !ev.citeDate) return false;
-  const reg = Date.parse(ev.rdap.registered);
-  const cite = Date.parse(ev.citeDate);
-  if (Number.isNaN(reg) || Number.isNaN(cite)) return false;
-  return reg > cite + 24 * 3600 * 1000; // one-day grace for timezones
+  const registered = Date.parse(ev.rdap.registered);
+  const cited = Date.parse(ev.citeDate);
+  if (Number.isNaN(registered) || Number.isNaN(cited)) return false;
+  return registered > cited + DAY_MS; // one-day grace for timezones
+}
+
+function fromError(error: NonNullable<Evidence["error"]>, rdap: Evidence["rdap"]): Verdict {
+  const { kind, code } = error;
+  if (kind === "dns" && NXDOMAIN.has(code ?? "")) {
+    if (rdap?.status === "not_found") {
+      return verdict("tombstone", 0.97, "The domain no longer resolves and is not registered (RDAP 404). Anyone could buy it — a takeover risk if left linked.");
+    }
+    return verdict("tombstone", 0.85, `Domain does not resolve (${code ?? "DNS failure"}).`);
+  }
+  return verdict("restless", 0.3, `Could not confirm: ${kind}${code ? ` (${code})` : ""}. It may be down temporarily or blocking bots.`);
+}
+
+/** Verdict for a response that is not 2xx, or null for 2xx. */
+function fromStatus(status: number): Verdict | null {
+  if (status === 404 || status === 410) {
+    return verdict("tombstone", status === 410 ? 0.99 : 0.95, `HTTP ${status} ${status === 410 ? "Gone" : "Not Found"}.`);
+  }
+  if (status === 429) {
+    return verdict("restless", 0.3, "HTTP 429: the site is rate-limiting link checkers right now (we backed off and retried). Unconfirmed, not dead; re-scan later.");
+  }
+  if (status === 401 || status === 403 || status === 999 || status >= 500 || status === 0) {
+    return verdict("restless", 0.3, `HTTP ${status || "no status"}: the server refused or failed. Often bot-blocking or a temporary outage, so we don't call it dead.`);
+  }
+  if (status >= 400) return verdict("restless", 0.4, `HTTP ${status}: unusual client error; needs a human look.`);
+  if (status >= 300) return verdict("restless", 0.3, `HTTP ${status} without a usable redirect.`);
+  return null;
 }
 
 /**
@@ -62,136 +93,81 @@ function registeredAfterCite(ev: Evidence): boolean {
  * before this, so it is exhaustively unit/property testable.
  */
 export function classify(ev: Evidence): Verdict {
-  const reasons: string[] = [];
-
-  if (ev.error?.kind === "ssrf") {
-    return { cls: "sealed", confidence: 1, reasons: [`Refused to fetch: ${ev.error.message}`] };
-  }
-
-  if (ev.archived && !ev.error && (ev.status ?? 0) >= 200 && (ev.status ?? 0) < 300 && !ev.notFoundText) {
-    return { cls: "living", confidence: 0.9, reasons: ["Already points at an archived copy, which is frozen in time. Nothing to resurrect."] };
-  }
-
-  if (ev.parked) {
-    return {
-      cls: "zombie",
-      confidence: 0.9,
-      reasons: [`Parked / for-sale page signature (${ev.parked.signature}). Someone else controls this domain now — do not send readers there.`],
-    };
-  }
-
-  if (registeredAfterCite(ev)) {
-    return {
-      cls: "zombie",
-      confidence: 0.8,
-      reasons: [
-        `Domain registered ${ev.rdap!.registered!.slice(0, 10)}, after the link was cited (${ev.citeDate!.slice(0, 10)}). It was likely dropped and re-registered by a new owner.`,
-      ],
-    };
-  }
-
-  if (ev.error) {
-    const { kind, code } = ev.error;
-    if (kind === "dns" && NXDOMAIN.has(code ?? "")) {
-      if (ev.rdap?.status === "not_found") {
-        return {
-          cls: "tombstone",
-          confidence: 0.97,
-          reasons: ["The domain no longer resolves and is not registered (RDAP 404). Anyone could buy it — a takeover risk if left linked."],
-        };
-      }
-      return { cls: "tombstone", confidence: 0.85, reasons: [`Domain does not resolve (${code ?? "DNS failure"}).`] };
-    }
-    return {
-      cls: "restless",
-      confidence: 0.3,
-      reasons: [`Could not confirm: ${kind}${code ? ` (${code})` : ""}. It may be down temporarily or blocking bots.`],
-    };
-  }
+  if (ev.error?.kind === "ssrf") return verdict("sealed", 1, `Refused to fetch: ${ev.error.message}`);
 
   const status = ev.status ?? 0;
-  if (status === 404 || status === 410) {
-    return { cls: "tombstone", confidence: status === 410 ? 0.99 : 0.95, reasons: [`HTTP ${status} ${status === 410 ? "Gone" : "Not Found"}.`] };
+  if (ev.archived && !ev.error && status >= 200 && status < 300 && !ev.notFoundText) {
+    return verdict("living", 0.9, "Already points at an archived copy, which is frozen in time. Nothing to resurrect.");
   }
-  if (status === 429) {
-    return {
-      cls: "restless",
-      confidence: 0.3,
-      reasons: ["HTTP 429: the site is rate-limiting link checkers right now (we backed off and retried). Unconfirmed, not dead; re-scan later."],
-    };
+  if (ev.parked) {
+    return verdict("zombie", 0.9, `Parked / for-sale page signature (${ev.parked.signature}). Someone else controls this domain now — do not send readers there.`);
   }
-  if (status === 401 || status === 403 || status === 999 || status >= 500 || status === 0) {
-    return {
-      cls: "restless",
-      confidence: 0.3,
-      reasons: [`HTTP ${status || "no status"}: the server refused or failed. Often bot-blocking or a temporary outage, so we don't call it dead.`],
-    };
+  if (registeredAfterCite(ev)) {
+    return verdict(
+      "zombie",
+      0.8,
+      `Domain registered ${ev.rdap!.registered!.slice(0, 10)}, after the link was cited (${ev.citeDate!.slice(0, 10)}). It was likely dropped and re-registered by a new owner.`,
+    );
   }
-  if (status >= 400) {
-    return { cls: "restless", confidence: 0.4, reasons: [`HTTP ${status}: unusual client error; needs a human look.`] };
-  }
-  if (status >= 300) {
-    return { cls: "restless", confidence: 0.3, reasons: [`HTTP ${status} without a usable redirect.`] };
-  }
+  if (ev.error) return fromError(ev.error, ev.rdap);
+
+  const failed = fromStatus(status);
+  if (failed) return failed;
 
   // 2xx from here on.
-  if (ev.drift && ev.drift.similarity >= THRESHOLDS.contentMatch) {
-    return {
-      cls: "living",
-      confidence: round(Math.min(0.99, 0.7 + ev.drift.similarity * 0.3)),
-      reasons: [`Live, and ${Math.round(ev.drift.similarity * 100)}% similar to the snapshot from when it was cited.`],
-    };
+  const drift = ev.drift;
+  if (drift && drift.similarity >= THRESHOLDS.contentMatch) {
+    return verdict("living", round(Math.min(0.99, 0.7 + drift.similarity * 0.3)), `Live, and ${pct(drift.similarity)}% similar to the snapshot from when it was cited.`);
   }
 
-  const ghostSignals: Array<[number, string]> = [];
-  const sp = ev.softProbe;
-  const probeLooksSame = !!sp && sp.status >= 200 && sp.status < 300 && sp.similarity >= THRESHOLDS.softProbe && sp.lengthRatio >= THRESHOLDS.softProbeLength;
-  const thinPage = (sp?.liveTextLength ?? Number.POSITIVE_INFINITY) < THRESHOLDS.softProbeMinText;
+  const probe = ev.softProbe;
+  const probeLooksSame =
+    !!probe && probe.status >= 200 && probe.status < 300 && probe.similarity >= THRESHOLDS.softProbe && probe.lengthRatio >= THRESHOLDS.softProbeLength;
+  const thinPage = (probe?.liveTextLength ?? Number.POSITIVE_INFINITY) < THRESHOLDS.softProbeMinText;
   if (probeLooksSame && thinPage && !ev.notFoundText && !ev.redirectedToRoot && !ev.epitaph) {
-    return {
-      cls: "restless",
-      confidence: 0.35,
-      reasons: ["Every URL on this site returns the same nearly-empty page (likely a JavaScript app shell), so we can't tell from the server whether this page still exists."],
-    };
+    return verdict("restless", 0.35, "Every URL on this site returns the same nearly-empty page (likely a JavaScript app shell), so we can't tell from the server whether this page still exists.");
   }
+
+  const ghost: Array<[number, string]> = [];
   if (ev.epitaph) {
-    const q = ev.epitaph.length > 160 ? `${ev.epitaph.slice(0, 160)}…` : ev.epitaph;
-    ghostSignals.push([0.85, `Returns 200, but the page is an epitaph: "${q}"`]);
+    const quote = ev.epitaph.length > 160 ? `${ev.epitaph.slice(0, 160)}…` : ev.epitaph;
+    ghost.push([0.85, `Returns 200, but the page is an epitaph: "${quote}"`]);
   }
-  if (ev.softProbe && probeLooksSame && !thinPage) {
-    ghostSignals.push([0.8, `Looks the same as a made-up URL on the same site (${Math.round(ev.softProbe.similarity * 100)}% similar${ev.softProbe.titleMatch ? ", same title" : ""}), so the server answers 200 for pages that don't exist.`]);
+  if (probe && probeLooksSame && !thinPage) {
+    ghost.push([
+      0.8,
+      `Looks the same as a made-up URL on the same site (${pct(probe.similarity)}% similar${probe.titleMatch ? ", same title" : ""}), so the server answers 200 for pages that don't exist.`,
+    ]);
   }
-  if (ev.notFoundText) ghostSignals.push([0.75, `Returns 200 but the page says it is missing${ev.title ? ` ("${ev.title.slice(0, 80)}")` : ""}.`]);
-  if (ev.redirectedToRoot) ghostSignals.push([0.65, "A deep link now redirects to the site's home page."]);
-  if (ghostSignals.length) {
-    ghostSignals.sort((a, b) => b[0] - a[0]);
-    const conf = Math.min(0.95, ghostSignals[0][0] + 0.08 * (ghostSignals.length - 1));
-    return { cls: "ghost", confidence: round(conf), reasons: ghostSignals.map((g) => g[1]) };
-  }
-
-  if (ev.drift && ev.drift.similarity < THRESHOLDS.drift) {
-    const conf = 0.5 + (THRESHOLDS.drift - ev.drift.similarity) / THRESHOLDS.drift / 2;
-    return {
-      cls: "drifted",
-      confidence: round(Math.min(0.9, conf)),
-      reasons: [`Live, but only ${Math.round(ev.drift.similarity * 100)}% similar to the snapshot from ${fmtTs(ev.drift.snapshotTimestamp)}, near when it was cited. The page may no longer say what you cited.`],
-    };
+  if (ev.notFoundText) ghost.push([0.75, `Returns 200 but the page says it is missing${ev.title ? ` ("${ev.title.slice(0, 80)}")` : ""}.`]);
+  if (ev.redirectedToRoot) ghost.push([0.65, "A deep link now redirects to the site's home page."]);
+  if (ghost.length > 0) {
+    ghost.sort((a, b) => b[0] - a[0]);
+    return { cls: "ghost", confidence: round(Math.min(0.95, ghost[0][0] + 0.08 * (ghost.length - 1))), reasons: ghost.map((g) => g[1]) };
   }
 
+  if (drift && drift.similarity < THRESHOLDS.drift) {
+    const confidence = 0.5 + (THRESHOLDS.drift - drift.similarity) / THRESHOLDS.drift / 2;
+    return verdict(
+      "drifted",
+      round(Math.min(0.9, confidence)),
+      `Live, but only ${pct(drift.similarity)}% similar to the snapshot from ${fmtTs(drift.snapshotTimestamp)}, near when it was cited. The page may no longer say what you cited.`,
+    );
+  }
+
+  const redirects = ev.redirectCount ?? 1;
   if (ev.movedOffsite) {
-    return {
-      cls: "drifted",
-      confidence: 0.6,
-      reasons: [
-        `Now forwards to a different site (${ev.movedOffsite.host}${ev.finalUrl ? `: ${ev.finalUrl.slice(0, 120)}` : ""}). Whatever you cited no longer lives at this address.`,
-        `HTTP ${status} after ${ev.redirectCount ?? 1} redirect${(ev.redirectCount ?? 1) > 1 ? "s" : ""}.`,
-      ],
-    };
+    return verdict(
+      "drifted",
+      0.6,
+      `Now forwards to a different site (${ev.movedOffsite.host}${ev.finalUrl ? `: ${ev.finalUrl.slice(0, 120)}` : ""}). Whatever you cited no longer lives at this address.`,
+      `HTTP ${status} after ${redirects} redirect${redirects > 1 ? "s" : ""}.`,
+    );
   }
 
-  reasons.push(`HTTP ${status}${ev.redirectCount ? ` after ${ev.redirectCount} redirect${ev.redirectCount > 1 ? "s" : ""}` : ""}.`);
-  if (ev.drift) reasons.push(`${Math.round(ev.drift.similarity * 100)}% similar to the snapshot from when it was cited (some change, not enough to call it drifted).`);
-  return { cls: "living", confidence: ev.drift ? 0.7 : 0.8, reasons };
+  const reasons = [`HTTP ${status}${ev.redirectCount ? ` after ${ev.redirectCount} redirect${ev.redirectCount > 1 ? "s" : ""}` : ""}.`];
+  if (drift) reasons.push(`${pct(drift.similarity)}% similar to the snapshot from when it was cited (some change, not enough to call it drifted).`);
+  return { cls: "living", confidence: drift ? 0.7 : 0.8, reasons };
 }
 
 export function fmtTs(ts: string): string {
