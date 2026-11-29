@@ -1,0 +1,21 @@
+{
+  "enabled": true,
+  "name": "Provenance check",
+  "description": "On save of a .ts or .tsx file under lib/, components/ or app/, run the provenance check and report whether docs/KIRO_PROVENANCE.md is stale.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [
+      "lib/**/*.ts",
+      "lib/**/*.tsx",
+      "components/**/*.ts",
+      "components/**/*.tsx",
+      "app/**/*.ts",
+      "app/**/*.tsx"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A source file was just saved. Run `pnpm provenance:check` from the workspace root. If it exits 0, say in one line that docs/KIRO_PROVENANCE.md is up to date. If it exits non-zero, say docs/KIRO_PROVENANCE.md is stale, quote the relevant lines of the command output, and suggest running `pnpm provenance` to regenerate it. Do not regenerate or edit the file yourself, and do not change any other files."
+  }
+}
