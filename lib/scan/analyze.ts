@@ -1,53 +1,30 @@
-import { findSnapshot, fetchSnapshotHtml, type Snapshot } from "../archive/wayback";
+import { fetchSnapshotHtml, findSnapshot, type Snapshot } from "../archive/wayback";
 import { classify, NEEDS_RESURRECTION, type Evidence } from "../classify/classify";
 import { cosineSimilarity, lengthRatio, parseHtml } from "../classify/html";
 import { detectEpitaph, detectParked, looksLikeNotFound, movedOffsite, redirectedToRoot } from "../classify/signals";
-import { lookupRdap } from "../domain/rdap";
-import { HostLimiter, Semaphore } from "../fetch/limiter";
-import { NXDOMAIN_CODES, TRANSIENT_DNS } from "../fetch/guard";
 import { confirmViaDoh } from "../domain/doh";
+import { lookupRdap } from "../domain/rdap";
+import { NXDOMAIN_CODES, TRANSIENT_DNS } from "../fetch/guard";
 import { probeLink, type LinkProbe, type SafeFetchOptions } from "../fetch/http";
+import { HostLimiter, Semaphore } from "../fetch/limiter";
 import { isArchiveUrl } from "../util/url";
 import type { LinkResult, Target } from "./types";
 
 type Deps = Pick<SafeFetchOptions, "transport" | "resolver">;
+type ProbePage = { status: number; title: string; text: string } | null;
 
 /** Shared per-scan state: limiters, budgets and per-directory soft-404 probe cache. */
 export class ScanContext {
   readonly limiter = new HostLimiter(8, 24);
   readonly wayback = new Semaphore(4);
   readonly rdap = new Semaphore(3);
-  readonly probes = new Map<string, Promise<{ status: number; title: string; text: string } | null>>();
+  readonly probes = new Map<string, Promise<ProbePage>>();
   driftBudget = 40;
   probeBudget = 60;
   constructor(
     readonly deps: Deps = {},
     readonly signal?: AbortSignal,
   ) {}
-}
-
-function probeDirKey(url: URL) {
-  const dir = url.pathname.replace(/[^/]*$/, "");
-  return `${url.origin}${dir}`;
-}
-
-async function softProbe(ctx: ScanContext, target: URL) {
-  const key = probeDirKey(target);
-  let p = ctx.probes.get(key);
-  if (!p) {
-    if (ctx.probeBudget <= 0) return null;
-    ctx.probeBudget--;
-    const rand = Math.random().toString(36).slice(2, 10);
-    const probeUrl = new URL(`lychgate-${rand}-not-a-real-page`, key).href;
-    p = ctx.limiter.run(probeUrl, async () => {
-      const r = await probeLink(probeUrl, { ...ctx.deps, wantBody: true, signal: ctx.signal });
-      if (r.error || r.status === undefined) return null;
-      const info = r.body ? parseHtml(r.body) : { title: "", text: "" };
-      return { status: r.status, title: info.title, text: info.text };
-    });
-    ctx.probes.set(key, p);
-  }
-  return p;
 }
 
 /** Retries for 429/503 (rate limited / overloaded), so busy hosts like github.com aren't left "restless". */
@@ -59,30 +36,64 @@ export function backoffMs(attempt: number, retryAfterS?: number, jitter = Math.r
   return Math.min(8000, base) + Math.round(jitter * 400);
 }
 
+/** The directory a page lives in, so one made-up sibling stands for every page there. */
+function directoryKey(url: URL): string {
+  return `${url.origin}${url.pathname.replace(/[^/]*$/, "")}`;
+}
+
+/** A deep link has a path or a query; a bare host does not. */
+function isDeep(url: URL): boolean {
+  return url.pathname.replace(/\/+$/, "").length > 0 || url.search.length > 1;
+}
+
+/** Ask for a page that cannot exist next to this one. At most `probeBudget` directories per scan. */
+function softProbe(ctx: ScanContext, target: URL): Promise<ProbePage> | null {
+  const key = directoryKey(target);
+  const cached = ctx.probes.get(key);
+  if (cached) return cached;
+  if (ctx.probeBudget <= 0) return null;
+  ctx.probeBudget--;
+  const probeUrl = new URL(`lychgate-${Math.random().toString(36).slice(2, 10)}-not-a-real-page`, key).href;
+  const pending = ctx.limiter.run(probeUrl, async (): Promise<ProbePage> => {
+    const r = await probeLink(probeUrl, { ...ctx.deps, wantBody: true, signal: ctx.signal });
+    if (r.error || r.status === undefined) return null;
+    const page = r.body ? parseHtml(r.body) : { title: "", text: "" };
+    return { status: r.status, title: page.title, text: page.text };
+  });
+  ctx.probes.set(key, pending);
+  return pending;
+}
+
 async function probeWithBackoff(url: string, ctx: ScanContext): Promise<LinkProbe> {
   for (let attempt = 0; ; attempt++) {
     const r = await ctx.limiter.run(url, () => probeLink(url, { ...ctx.deps, wantBody: true, signal: ctx.signal }), ctx.signal);
-    const limited = r.status === 429 || r.status === 503;
-    if (!limited || attempt >= MAX_RATE_RETRIES || ctx.signal?.aborted) return r;
+    const busy = r.status === 429 || r.status === 503;
+    if (!busy || attempt >= MAX_RATE_RETRIES || ctx.signal?.aborted) return r;
     ctx.limiter.cool(url, backoffMs(attempt, r.retryAfter));
   }
 }
 
-const isDeep = (u: URL) => u.pathname.replace(/\/+$/, "").length > 0 || u.search.length > 1;
+/**
+ * The platform resolver can answer EBUSY/EAI_AGAIN for names that do not exist. Ask DNS-over-HTTPS
+ * for a second opinion, and use it only to confirm NXDOMAIN (never to choose an address).
+ */
+async function confirmDnsFailure(probe: LinkProbe, host: string, ctx: ScanContext): Promise<void> {
+  if (probe.error?.kind !== "dns" || !TRANSIENT_DNS.has(probe.error.code ?? "") || ctx.signal?.aborted) return;
+  const second = await ctx.rdap.run(() => confirmViaDoh(host, ctx.deps));
+  if (second === "nxdomain") {
+    probe.error = { kind: "dns", code: "ENOTFOUND", message: `Domain does not resolve (confirmed over DNS-over-HTTPS after ${probe.error.code})` };
+  }
+}
 
 export async function analyzeTarget(target: Target, ctx: ScanContext): Promise<LinkResult> {
-  const t0 = Date.now();
+  const startedAt = Date.now();
   const url = new URL(target.url);
   const citeDate = target.citeDate ? new Date(target.citeDate) : null;
+  const aborted = () => !!ctx.signal?.aborted;
+
   const probe = await probeWithBackoff(target.url, ctx);
-  // The platform resolver can answer EBUSY/EAI_AGAIN for names that don't exist. Ask DNS-over-HTTPS
-  // for a second opinion, and only accept it to *confirm* NXDOMAIN (never to choose an IP).
-  if (probe.error?.kind === "dns" && TRANSIENT_DNS.has(probe.error.code ?? "") && !ctx.signal?.aborted) {
-    const second = await ctx.rdap.run(() => confirmViaDoh(url.hostname, ctx.deps));
-    if (second === "nxdomain") {
-      probe.error = { kind: "dns", code: "ENOTFOUND", message: `Domain does not resolve (confirmed over DNS-over-HTTPS after ${probe.error.code})` };
-    }
-  }
+  await confirmDnsFailure(probe, url.hostname, ctx);
+
   const archived = isArchiveUrl(target.url);
   const ev: Evidence = {
     archived,
@@ -92,75 +103,78 @@ export async function analyzeTarget(target: Target, ctx: ScanContext): Promise<L
     redirectCount: probe.redirects.length,
     citeDate: target.citeDate,
   };
+
+  // What the page says. A short farewell is judged on any URL, homepages included.
   let liveText = "";
   if (probe.body) {
-    const info = parseHtml(probe.body);
-    ev.title = info.title || undefined;
-    liveText = info.text;
-    if (probe.ok) ev.notFoundText = looksLikeNotFound(info.title, info.text);
-    // A short farewell page is judged on any URL, homepages included. Archived copies are frozen, so skipped.
+    const page = parseHtml(probe.body);
+    ev.title = page.title || undefined;
+    liveText = page.text;
+    if (probe.ok) ev.notFoundText = looksLikeNotFound(page.title, page.text);
     if (probe.ok && !archived) {
-      const e = detectEpitaph(info.title, info.text);
-      if (e) ev.epitaph = e;
+      const epitaph = detectEpitaph(page.title, page.text);
+      if (epitaph) ev.epitaph = epitaph;
     }
   }
+
   // Archived copies are frozen: their old "for sale" banners or home redirects say nothing about today.
-  if ((probe.ok || probe.body) && !archived) {
-    const parked = detectParked({ html: probe.body, finalUrl: probe.finalUrl, redirectUrls: probe.redirects.map((r) => r.to) });
-    if (parked) ev.parked = parked;
+  if (!archived) {
+    if (probe.ok || probe.body) {
+      const parked = detectParked({ html: probe.body, finalUrl: probe.finalUrl, redirectUrls: probe.redirects.map((r) => r.to) });
+      if (parked) ev.parked = parked;
+    }
+    if (probe.ok) {
+      ev.redirectedToRoot = redirectedToRoot(target.url, probe.finalUrl);
+      if (probe.redirects.length) ev.movedOffsite = movedOffsite(target.url, probe.finalUrl) ?? undefined;
+    }
   }
-  if (probe.ok && !archived) ev.redirectedToRoot = redirectedToRoot(target.url, probe.finalUrl);
-  if (probe.ok && !archived && probe.redirects.length) ev.movedOffsite = movedOffsite(target.url, probe.finalUrl) ?? undefined;
 
   // Soft-404 probe: does a made-up sibling URL look the same?
-  if (probe.ok && probe.body && !archived && !ev.parked && !ev.notFoundText && !ev.epitaph && !ev.redirectedToRoot && isDeep(url) && !ctx.signal?.aborted) {
-    const sp = await softProbe(ctx, url).catch(() => null);
-    if (sp) {
-      const liveLen = liveText.length;
+  const canProbe = probe.ok && probe.body && !archived && !ev.parked && !ev.notFoundText && !ev.epitaph && !ev.redirectedToRoot && isDeep(url) && !aborted();
+  if (canProbe) {
+    const sibling = await softProbe(ctx, url)?.catch(() => null);
+    if (sibling) {
       ev.softProbe = {
-        status: sp.status,
-        similarity: cosineSimilarity(liveText, sp.text),
-        lengthRatio: lengthRatio(liveLen, sp.text.length),
-        titleMatch: !!ev.title && ev.title === sp.title,
-        liveTextLength: liveLen,
+        status: sibling.status,
+        similarity: cosineSimilarity(liveText, sibling.text),
+        lengthRatio: lengthRatio(liveText.length, sibling.text.length),
+        titleMatch: !!ev.title && ev.title === sibling.title,
+        liveTextLength: liveText.length,
       };
     }
   }
 
   // RDAP: takeover check when we know the cite date, or when DNS says the domain is gone.
-  const dnsDead = probe.error?.kind === "dns" && NXDOMAIN_CODES.has(probe.error.code ?? "");
-  if ((citeDate || dnsDead) && !ctx.signal?.aborted && probe.error?.kind !== "ssrf") {
+  const dnsGone = probe.error?.kind === "dns" && NXDOMAIN_CODES.has(probe.error.code ?? "");
+  if ((citeDate || dnsGone) && !aborted() && probe.error?.kind !== "ssrf") {
     const r = await ctx.rdap.run(() => lookupRdap(url.hostname, ctx.deps));
     ev.rdap = { status: r.status, registered: r.registered };
   }
 
-  // Drift: compare live text with the snapshot from (just before) the cite date.
+  // Drift: compare live text with the snapshot from (just before) the cite date. Home pages are expected to change.
   let snapshot: Snapshot | null = null;
   let beforeCite = !!citeDate;
-  const ghostish = ev.notFoundText || ev.redirectedToRoot || ev.parked;
-  // Home pages are expected to change, so drift is only judged for deep links.
-  if (probe.ok && probe.body && citeDate && !archived && isDeep(url) && !ghostish && ctx.driftBudget > 0 && !ctx.signal?.aborted) {
+  const looksGone = ev.notFoundText || ev.redirectedToRoot || ev.parked;
+  if (probe.ok && probe.body && citeDate && !archived && isDeep(url) && !looksGone && ctx.driftBudget > 0 && !aborted()) {
     ctx.driftBudget--;
-    const found = await ctx.wayback.run(() => findSnapshot(target.url, citeDate, ctx.deps));
-    snapshot = found.snapshot;
+    snapshot = (await ctx.wayback.run(() => findSnapshot(target.url, citeDate, ctx.deps))).snapshot;
     if (snapshot) {
-      const html = await ctx.wayback.run(() => fetchSnapshotHtml(snapshot!, ctx.deps)).catch(() => null);
-      if (html) {
-        const then = parseHtml(html).text;
-        if (then.length > 200 && liveText.length > 0) ev.drift = { similarity: cosineSimilarity(then, liveText), snapshotTimestamp: snapshot.timestamp };
+      const found = snapshot;
+      const pastHtml = await ctx.wayback.run(() => fetchSnapshotHtml(found, ctx.deps)).catch(() => null);
+      if (pastHtml) {
+        const then = parseHtml(pastHtml).text;
+        if (then.length > 200 && liveText.length > 0) ev.drift = { similarity: cosineSimilarity(then, liveText), snapshotTimestamp: found.timestamp };
       }
     }
   }
 
   const verdict = classify(ev);
 
-  // Resurrection candidate for anything dead / drifted / hijacked.
-  if (NEEDS_RESURRECTION.has(verdict.cls) && !snapshot && !ctx.signal?.aborted) {
-    const found = await ctx.wayback.run(() => findSnapshot(target.url, citeDate, ctx.deps));
-    snapshot = found.snapshot;
+  // A way back for anything dead, drifted or hijacked: the snapshot nearest before the cite date, else the latest.
+  if (NEEDS_RESURRECTION.has(verdict.cls) && !snapshot && !aborted()) {
+    snapshot = (await ctx.wayback.run(() => findSnapshot(target.url, citeDate, ctx.deps))).snapshot;
     if (!snapshot && citeDate) {
-      const latest = await ctx.wayback.run(() => findSnapshot(target.url, null, ctx.deps));
-      snapshot = latest.snapshot;
+      snapshot = (await ctx.wayback.run(() => findSnapshot(target.url, null, ctx.deps))).snapshot;
       beforeCite = false;
     }
   }
@@ -181,6 +195,6 @@ export async function analyzeTarget(target: Target, ctx: ScanContext): Promise<L
     drift: ev.drift?.similarity,
     epitaph: verdict.cls === "ghost" ? ev.epitaph : undefined,
     rdapRegistered: ev.rdap?.registered,
-    ms: Date.now() - t0,
+    ms: Date.now() - startedAt,
   };
 }
