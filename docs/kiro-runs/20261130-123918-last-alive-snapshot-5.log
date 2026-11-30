@@ -1,0 +1,53 @@
+I'll start by reading the spec files for this task.
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat components/graveyard/GraveCard.tsx && grep -n "snapshot\|Then\|never captured\|Latest\|onlyEpit\|fmtTs\|^import" components/graveyard/Sean...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 25,65p components/graveyard/Seance.tsx && sed -n 120,130p components/graveyard/Seance.tsx && grep -n "fmtTs" components/graveyard/spiri...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "export" components/graveyard/Seance.tsx && sed -n 20,26p components/graveyard/spirits.ts && grep -n "Seance" tests/pin-ui-seance.test...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat >> tests/last-alive-ui.test.ts <<'EOF' // ---- task 5: the cards and the séance (R5.3, R6.6, R6.7, R7.1, R7.2) ---- import { readFileSync...
+[tool] status: Completed
+Failing as expected. Now the components.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='components/graveyard/GraveCard.tsx' s=open(p).read() s=s.replace('import type { LinkResult } from "@/lib/scan/types";','i...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm typecheck 2>&1 | tail -5; pnpm test 2>&1 | tail -25; ls node_modules/axe-core 2>&1 | head -1; ls docs/kiro-runs | grep last-alive
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "FAIL|AssertionError|✗|×" | head -12
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/pin-ui-grave.test.ts 2>&1 | grep -B5 -A40 "tombstone with snapshot, preview" | head -80; grep -n "tombstone with snapsho...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='components/graveyard/GraveCard.tsx' s=open(p).read() s=s.replace(''' <span className="snap-label">{note}</span> ''',''' ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (pnpm dev >/tmp/dev.log 2>&1 &) ; sleep 8; timeout 150 node scripts/qa/mobile-390.mjs 2>&1 | tail -25; pkill -f "next dev" ; true
+[tool] status: Completed
+[tool] Running: which google-chrome chromium chromium-browser chrome 2>&1 | head -3; pgrep -f "next dev" | head -2
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pkill -f "next dev"; sleep 1; (pnpm dev >/tmp/dev.log 2>&1 &); sleep 10; BASE_URL=http://localhost:3000 CHROME_PATH=/usr/bin/google-chrome tim...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && (nohup pnpm dev >/tmp/dev.log 2>&1 &); sleep 10; BASE_URL=http://localhost:3000 CHROME_PATH=/usr/bin/google-chrome timeout 200 node scripts/qa...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && kill $(pgrep -f "next-server|next dev" ) 2>/dev/null; cat > docs/kiro-runs/20261130-last-alive-snapshot-5-browser-pass.md <<'EOF' # last-alive...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls docs/kiro-runs/*last-alive-snapshot-5-browser* ; grep -n "^- \[.\] 5" .kiro/specs/last-alive-snapshot/tasks.md | cut -c1-30; grep -c "task ...
+[tool] status: Completed
+The previous command was killed before it wrote anything. I'll redo the edits without the `kill`.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > docs/kiro-runs/20261130-last-alive-snapshot-5-browser-pass.md <<'EOF' # last-alive-snapshot task 5: browser pass Run on 30 Nov 2026 by t...
+[tool] status: Completed
+Adding the browser-pass file raised the transcript count on disk, so I'm updating the scorecards.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls docs/kiro-runs | wc -l; pnpm test 2>&1 | grep -E "expected .* to be" | head -3
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/| 100 files in `docs\/kiro-runs\/`/| 101 files in `docs\/kiro-runs\/`/' README.md KIRO_USAGE.md && pnpm test 2>&1 | grep -E "×|Test...
+[tool] status: Completed
+Task 5 is done. `pnpm test` (3,127 tests), `pnpm typecheck` and `pnpm secret-scan` all pass. The browser pass only partly ran (see the end).
+
+- **Cards:** `GraveCard` and `Seance` now take their sentence from `snapshotNote`. A dead link with a cite date and an after-cite snapshot shows "No snapshot from before this link was cited. Last version that was still alive: <date>." instead of "Latest surviving copy".
+- **Only epitaphs:** a card with `onlyEpitaphs` shows the "Every archived copy of this page is a farewell notice…" sentence and has no preview link. The séance empty pane shows the same sentence. A page that was never captured keeps the old "never captured" text. `ReportView` follows through `GraveCard`.
+- **Date markup:** I kept the date in `<strong>`, as the old label had it, so the pinned card outline in `tests/pin-ui-grave.test.ts` stays unchanged. That test would otherwise have failed, and I didn't edit it.
+- **Tests:** I added 6 cases to `tests/last-alive-ui.test.ts` and saw 5 of them fail first. One case checks that neither component file holds the two sentences as literals. Another checks that there are still seven classes. I made no CSS changes.
+- **Bookkeeping:** I ticked task 5 in `tasks.md` and added the dated line to `KIRO_USAGE.md`. The transcript count in both scorecards is now 101, because the browser-pass note I wrote is itself a file in `docs/kiro-runs/`.
+
+**Browser pass (not complete):** I ran `scripts/qa/mobile-390.mjs` against `pnpm dev`. The six layout checks passed at 390, 360 and 320 px in Night and Daylight. The six séance checks failed because the sandbox has no network, so the scan found no dead link to open. I haven't seen the new sentences in a browser. I didn't run axe (`axe-core` isn't installed and the task doesn't allow adding it) or the 1280 px, `j`/`k`, `s` and skip-link checks. This is recorded in `docs/kiro-runs/20261130-last-alive-snapshot-5-browser-pass.md`, and the séance and keyboard checks are left for you to run against a deployed build.
+
+I did not commit, and I did not touch `.kiro/agents`.
