@@ -121,6 +121,16 @@ export async function findSnapshot(
   return { snapshot: null, source: "none" };
 }
 
+const LIST_LIMIT = 240;
+
+/**
+ * Up to 240 monthly captures (one row per month, status 200) in the order CDX gives them.
+ * One CDX query, cached apart from `findSnapshot`. Rejects on failure: the availability API returns one capture and cannot list.
+ */
+export async function listCaptures(url: string, deps: ArchiveDeps = {}): Promise<Snapshot[]> {
+  return cdxCache.wrap(`${url}|monthly`, () => cdxQuery(url, { collapse: "timestamp:6", limit: `-${LIST_LIMIT}` }, deps));
+}
+
 /** The raw archived page (no Wayback toolbar), capped at 512 KB and cached. Null when the archive does not answer 200. */
 export async function fetchSnapshotHtml(snap: Snapshot, deps: ArchiveDeps = {}): Promise<string | null> {
   return textCache.wrap(`${snap.timestamp}|${snap.original}`, async () => {

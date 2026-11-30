@@ -41,6 +41,8 @@ export type LinkResult = {
   citeSource?: Target["citeSource"];
   occurrences: Occurrence[];
   snapshot?: { timestamp: string; url: string; beforeCite: boolean };
+  /** Set only on a tombstone, ghost or zombie whose every archived capture is a farewell notice, so no snapshot is offered. */
+  onlyEpitaphs?: true;
   drift?: number;
   /** The sentence that announced the end of the thing cited. Only on a ghost caused by an epitaph. Untrusted page text. */
   epitaph?: string;
