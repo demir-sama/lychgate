@@ -1,0 +1,26 @@
+[tool] Reading requirements.md:1, design.md:1, tasks.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "export" lib/archive/wayback.ts | head -30 && grep -n "EPITAPH_MAX_TEXT\|export function detectEpitaph" lib/classify/signals.ts | head...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat > lib/archive/last-alive.ts <<'EOF' // STUB (task 1, part A): tests compile against this; the chooser is not written yet. import type { Sn...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/last-alive.test.ts 2>&1 | grep -E "FAIL|Error:" | grep -v AssertionError | grep -v "Property failed" | head -20; cat >> ...
+[tool] status: Completed
+Part A is done. `pnpm vitest run tests/last-alive.test.ts` gives 22 tests, of which 11 fail and 11 pass. The 11 failures are all `AssertionError`s from the stub returning `{ none: "empty" }`. None is an import or syntax error. `pnpm typecheck` passes.
+
+**Failing tests (11):**
+- Fixtures A, B and C.
+- "one read when the newest row is alive".
+- The four unreadable-body cases (`null`, throw, reject, non-string).
+- "all before-cite rows epitaphs" gives epitaphs without reading after-cite rows.
+- "keeps only the newest 240 rows".
+- The contiguous-epitaph-suffix property, checked against a read-everything oracle.
+
+**Passing tests (11):** these pass against the stub as expected. They are the two fixture sanity checks, the constants check, the empty-input, non-200/malformed-row, duplicate-timestamp and `maxFetches: 2` cases, two of the three properties (arbitrary flags, never throws), and the three static import checks.
+
+**Files:**
+- `tests/last-alive.test.ts` is new.
+- `lib/archive/last-alive.ts` is the stub. It exports the two constants, the `LastAlive` type and a `chooseLastAlive` that returns `{ none: "empty" }`.
+- `KIRO_USAGE.md` has a new "Milestone 8: last-alive-snapshot" section with the three headings and one line for part A, including the 11-failed count.
+
+I did not tick task 1, change any threshold or phrase, edit `.kiro/agents` or commit.
