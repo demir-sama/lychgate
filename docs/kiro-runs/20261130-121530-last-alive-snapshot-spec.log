@@ -1,0 +1,46 @@
+I'll start by reading the brief and the epitaph spec format.
+[tool] Reading last-alive-snapshot-brief.md:1, listing epitaph, listing steering
+[tool] status: Completed
+[tool] Reading requirements.md:1, design.md:1, tasks.md:1, wayback.ts:1, analyze.ts:1, types.ts:1, signals.ts:1
+[tool] Reading report.ts:1, GraveCard.tsx:1, Seance.tsx:1, html.ts:1
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -rn "findSnapshot\|pickSnapshot" --include=*.ts --include=*.tsx lib app components packages/lychgate-mcp/src action/src | grep -v "^lib/a...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls -la .kiro/specs/last-alive-snapshot; grep -n "R6.2\|R6.1" -A2 .kiro/specs/scanner-classifier/requirements.md | head -12
+[tool] status: Completed
+[tool] Creating requirements.md
+[tool] status: Completed
+[tool] Creating design.md
+[tool] status: Completed
+[tool] Creating tasks.md
+[tool] status: Completed
+[tool] Editing design.md
+[tool] Editing design.md
+[tool] status: Completed
+[tool] status: Completed
+I wrote the three spec files in `.kiro/specs/last-alive-snapshot/`. I changed no product code, `.kiro/agents` or commits, and I did not run any tests.
+
+- **`requirements.md`:** R1 to R9 in EARS, each testable.
+  - R1 and R2 cover the pure chooser and fixtures A, B and C.
+  - R3 and R4 cover the wider CDX listing and the scan wiring.
+  - R5 to R8 cover the result and report field, the card copy, Fix it and MCP text.
+  - R9 covers safety and process.
+  - It ends with the manual vine.co check and five recorded assumptions.
+- **`design.md`:** the data flow, the algorithm, a decision table (D1 to D14), the list of what does not change, risks and a test plan.
+- **`tasks.md`:** six test-first tasks, one per `run-task.sh` run, plus the requirement-to-task-to-test map. Tasks 2 to 4 rebuild the Action and MCP bundles.
+
+Decisions I made where the brief left a choice (all in `design.md`):
+- **Chooser:** `lib/archive/last-alive.ts` has a pure `chooseLastAlive` that takes rows and an injected body reader. A separate `findLastAlive` does the fetching.
+- **First look:** it keeps today's `findSnapshot(url, cite)` call and reads that capture. A link whose before-cite capture is alive costs one body read and no new CDX query.
+- **Wider listing:** only when that capture is an epitaph or missing does it call a new `listCaptures`. That function makes one CDX query with `collapse=timestamp:6` and `limit=-240`, and leaves `findSnapshot` untouched.
+- **Search:** newest row first, then bisection, at most 12 body reads. This assumes a site that becomes an epitaph doesn't come back. The returned row is always one the chooser read and found alive.
+- **Unreadable bodies and list failures:** an unreadable body counts as alive. If the list query fails and the first capture is an epitaph, nothing is offered and the "every capture is an epitaph" flag stays unset.
+- **Budget and field:** the new path is limited to 40 dead links per scan. `LinkResult` and the report schema get an optional `onlyEpitaphs: true`.
+- **Copy:** a React-free `snapshotNote` in `lib/scan/note.ts` holds the new sentences. They apply to tombstone, ghost and zombie links only, and drifted keeps today's wording.
+- **Left out:** the optional "cite date is before the earliest capture" sentence, because it needs a new field on every result.
+
+Known risks:
+- Some existing tests count archive requests for dead links, and the new path adds one body read. The spec says to stop and record that in `KIRO_USAGE.md` instead of editing the test.
+- MCP `find_snapshot` and `resurrect_page` can still return an epitaph capture. This is out of scope and noted in the design.
+- The live vine.co check (2016 or 2017 instead of 2026) needs network access, so the final task records it as a manual step rather than claiming it passed.
