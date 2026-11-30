@@ -1,0 +1,43 @@
+I'll start by reading the spec files for this task.
+[tool] Reading listing empty-shell-snapshot, requirements.md:1, design.md:1, tasks.md:1
+[tool] status: Completed
+Part A (tests and stub) already exists according to the usage log. I'll check the current state of the code and tests.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git status --short | head -20; cat lib/archive/last-alive.ts; wc -l tests/empty-shell.test.ts
+[tool] status: Completed
+Now I'll implement `judgeCapture` and update the chooser. First, a baseline run of the new test file.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/empty-shell.test.ts 2>&1 | tail -15
+[tool] status: Completed
+Tests fail as expected (17 failed). Now the implementation.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='lib/archive/last-alive.ts' s=open(p).read() s=s.replace('''// Stub (part A, tests first): the judgement is not implemente...
+[tool] status: Completed
+All 42 pass. Now I'll rebuild the bundles and run the full gate.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm action:build 2>&1 | tail -2; pnpm mcp:build 2>&1 | tail -2; pnpm typecheck 2>&1 | tail -4; pnpm test 2>&1 | tail -25
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "FAIL|AssertionError|Expected|Received|^\s*[-+] [0-9]" | head -30; ls .kiro/specs | wc -l; ls docs/kiro-runs/*.log | ...
+[tool] status: Completed
+The only failures are the scorecard counts (specs 16, transcripts 105 on disk). I'll update both scorecards, then add the tick and the usage line.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/`.kiro\/specs\/`: 15 here/`.kiro\/specs\/`: 16 here/; s/| 102 files in `docs\/kiro-runs\/`/| 105 files in `docs\/kiro-runs\/`/' READ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -c "empty-shell-snapshot. task 1" KIRO_USAGE.md; pnpm test 2>&1 | grep -E "FAIL|Error:" | head
+[tool] status: Completed
+My appended line duplicates a part B line that was already in the file, so I'll remove the duplicate. The property-test file count also needs to be 62.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='KIRO_USAGE.md' s=open(p).read() key="- 30 Nov 2026: `empty-shell-snapshot` task 1 (R1.1 to R1.7" first=s.index(key); seco...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && git diff KIRO_USAGE.md | head -40; grep -n "empty-shell-snapshot. task 1" KIRO_USAGE.md | cut -c1-120
+[tool] status: Completed
+The file had only the part A line, so there is just one part B line. The earlier "2" counted part A and part B. I'll run the final gate.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "Test Files|Tests |FAIL"; pnpm typecheck 2>&1 | tail -1; pnpm secret-scan 2>&1 | tail -1
+[tool] status: Completed
+Task 1 of `empty-shell-snapshot` is done. `pnpm test` passes (110 files, 3,184 tests), as do `pnpm typecheck` and `pnpm secret-scan`.
+
+- **Tests first:** `tests/empty-shell.test.ts` already existed from part A. I ran it against the stub and 17 of 42 tests failed.
+- **Judgement:** `judgeCapture` in `lib/archive/last-alive.ts` checks for an epitaph first. A body is then a shell only if its text is under `SHELL_MAX_TEXT` (200) and it is under `SHELL_MAX_BYTES` (32,768) characters long. It must also have no `<a href>` link and no meta refresh. Anything else, including a non-string, is alive. It uses no regex of its own and never throws.
+- **Chooser:** `chooseLastAlive` now treats "epitaph" and "shell" as dead, and its helper is renamed `isDead`. `signals.ts` and the existing `last-alive*` tests are untouched.
+- **Bundles:** I ran `pnpm action:build` (the committed `action/dist/index.js` changed) and `pnpm mcp:build`.
+- **Docs:**
+  - **Tasks:** task 1 is ticked in `tasks.md`.
+  - **Usage log:** `KIRO_USAGE.md` has the dated line saying it was built in Kiro CLI by the gravedigger agent via `scripts/kiro/run-task.sh empty-shell-snapshot 1`.
+  - **Scorecards:** both scorecards were stale and failing the docs tests. I set the counts to the disk values: 16 specs, 62 property-test files and 105 transcripts.
+- **Not run:** the live check of `https://vine.co/` needs the network, which I can't reach.
+
+I did not commit or edit `.kiro/agents`.

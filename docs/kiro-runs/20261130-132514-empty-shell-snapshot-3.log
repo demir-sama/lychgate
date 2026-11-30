@@ -1,0 +1,29 @@
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1,80p tests/last-alive-docs.test.ts | head -120; ls docs/kiro-runs | grep empty-shell; grep -n "empty-shell" KIRO_USAGE.md | head; grep...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && ls docs/kiro-runs/*.log | wc -l; ls .kiro/specs | wc -l; sed -n 290,310p KIRO_USAGE.md | cut -c1-160; sed -n 96,104p README.md; grep -n "Miles...
+[tool] status: Completed
+[tool] Creating empty-shell-docs.test.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/empty-shell-docs.test.ts 2>&1 | grep -E "✓|✗|×|FAIL|Tests|passed|failed" | head -20
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='README.md'; s=open(p).read() old="When every capture is a farewell notice, no snapshot is offered and the card says so" n...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='tests/empty-shell-docs.test.ts'; s=open(p).read() s=s.replace('''/docs\\/kiro-runs\\/[\\w.-]*empty-shell-snapshot[\\w.-]*...
+[tool] status: Completed
+Scorecard counts are stale (this run's own transcript, as in earlier tasks). Checking the disk values.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/ship-polish-docs.test.ts 2>&1 | grep -E "expected|Expected|Received|\+|\- " | head -8; ls docs/kiro-runs | wc -l; ls doc...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/| Yes | 106 files in `docs\/kiro-runs\/`/| Yes | 107 files in `docs\/kiro-runs\/`/' README.md KIRO_USAGE.md && pnpm test 2>&1 | grep...
+[tool] status: Completed
+Task 3 of `empty-shell-snapshot` is done and ticked in `tasks.md`.
+
+`pnpm test` passes (112 files, 3,206 tests). `pnpm typecheck` and `pnpm secret-scan` are clean. I ran `pnpm action:build` and `pnpm mcp:build`, and neither bundle needed a change.
+
+- **Test first:** I wrote `tests/empty-shell-docs.test.ts` and saw 6 of its 10 tests fail before any doc change. It covers the README bullet, the Manual check paragraph, the Milestone 9 section of `KIRO_USAGE.md`, the ticked tasks, and the known-limits list in `design.md`.
+- **README:** I extended the "way back" bullet in place. A near-empty capture (no text, no links, no redirect) now counts as dead like a farewell notice. The Manual check paragraph now names `20170201004154` and says the expected snapshot is a real page, not a 2017–2019 loader shell.
+- **`KIRO_USAGE.md`:** I appended one dated line for task 3, built in Kiro CLI by the gravedigger agent via `scripts/kiro/run-task.sh empty-shell-snapshot 3`. It names all five transcripts and says the live vine.co check is not run, because the agent can't reach the network.
+- **Scorecard counts:** this run's own transcript added a file, so the transcripts count in both scorecards went to 107. `tests/core-rebuild-docs.test.ts`, `tests/publishing-docs.test.ts` and `tests/ship-polish-docs.test.ts` failed on the old number until I changed it.
+
+No product code changed. I did not touch `.kiro/agents` and did not commit.

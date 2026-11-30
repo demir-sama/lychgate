@@ -1,4 +1,4 @@
-// Chooses the newest archived capture that is not itself a farewell notice.
+// Chooses the newest archived capture that is not itself dead: a farewell notice or an empty shell.
 // Pure apart from the injected `readBody`; page text is parsed and discarded.
 import { parseHtml } from "../classify/html";
 import { detectEpitaph } from "../classify/signals";
@@ -6,6 +6,37 @@ import { fetchSnapshotHtml, findSnapshot, listCaptures, toWaybackTimestamp, type
 
 export const LAST_ALIVE_MAX_ROWS = 240;
 export const LAST_ALIVE_MAX_FETCHES = 12;
+
+/** A capture whose readable text is shorter than this says (almost) nothing. */
+export const SHELL_MAX_TEXT = 200;
+/** A loader is a few KB; a script-rendered app is hundreds of KB. At or above this length it is a real page. */
+export const SHELL_MAX_BYTES = 32768;
+
+export type CaptureKind = "epitaph" | "shell" | "alive";
+
+/**
+ * Judges one capture body. An epitaph is a farewell notice (decided by `detectEpitaph`, first). A shell is a page
+ * with almost nothing in it: little text, short body, no link and no redirect. Anything else, and anything that is
+ * not a string, is alive. Takes only the body, keeps nothing and never throws.
+ */
+export function judgeCapture(body: unknown): CaptureKind {
+  try {
+    if (typeof body !== "string") return "alive";
+    const info = parseHtml(body);
+    if (detectEpitaph(info.title, info.text) !== null) return "epitaph";
+    if (
+      info.text.length < SHELL_MAX_TEXT &&
+      body.length < SHELL_MAX_BYTES &&
+      info.links.length === 0 &&
+      info.metaRefresh === undefined
+    ) {
+      return "shell";
+    }
+    return "alive";
+  } catch {
+    return "alive";
+  }
+}
 
 export type LastAlive =
   | { snapshot: Snapshot; beforeCite: boolean }
@@ -46,8 +77,8 @@ export async function chooseLastAlive(input: {
     let reads = 0;
     let capped = false;
     const memo = new Map<number, boolean>();
-    // true when the capture at index i is a farewell notice; null when the cap is spent.
-    const isEpitaph = async (i: number): Promise<boolean | null> => {
+    // true when the capture at index i is dead (a farewell notice or an empty shell); null when the cap is spent.
+    const isDead = async (i: number): Promise<boolean | null> => {
       const known = memo.get(i);
       if (known !== undefined) return known;
       if (reads >= cap) {
@@ -58,10 +89,7 @@ export async function chooseLastAlive(input: {
       let verdict = false;
       try {
         const body = await input.readBody(searched[i]);
-        if (typeof body === "string") {
-          const info = parseHtml(body);
-          verdict = detectEpitaph(info.title, info.text) !== null;
-        }
+        verdict = typeof body === "string" ? judgeCapture(body) !== "alive" : false;
       } catch {
         verdict = false;
       }
@@ -70,7 +98,7 @@ export async function chooseLastAlive(input: {
     };
 
     const last = searched.length - 1;
-    const newest = await isEpitaph(last);
+    const newest = await isDead(last);
     if (newest === false) return { snapshot: searched[last], beforeCite };
     if (newest === null) return { none: "empty" };
 
@@ -78,7 +106,7 @@ export async function chooseLastAlive(input: {
     let hi = last;
     while (hi - lo > 1) {
       const mid = (lo + hi) >> 1;
-      const e = await isEpitaph(mid);
+      const e = await isDead(mid);
       if (e === null) break;
       if (e) hi = mid;
       else lo = mid;

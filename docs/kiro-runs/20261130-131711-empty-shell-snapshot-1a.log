@@ -1,0 +1,38 @@
+[tool] Reading requirements.md:1, design.md:1, tasks.md:1
+[tool] status: Completed
+[tool] Reading last-alive.ts:1, last-alive.test.ts:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "EPITAPH_" lib/classify/signals.ts | head -20; grep -n "metaRefresh\|links" lib/classify/html.ts | head -20; git status --short | head
+[tool] status: Completed
+Stub first.
+[tool] Editing last-alive.ts
+[tool] status: Completed
+[tool] Creating empty-shell.test.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/empty-shell.test.ts 2>&1 | grep -E "✓|✗|×|FAIL|Tests|Test Files|Error:|SyntaxError" | head -60; echo ---; pnpm vite...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'E' p='tests/empty-shell.test.ts' s=open(p).read() s=s.replace('fc.fullUnicodeString({ maxLength: 200 })','fc.string({ unit: "bina...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "Milestone 9" KIRO_USAGE.md; cat >> KIRO_USAGE.md <<'E' ## Milestone 9: empty-shell-snapshot (30 Nov 2026) ### What Kiro wrote - 30 No...
+[tool] status: Completed
+Part A is done. The new tests fail as required, and nothing is ticked or committed.
+
+**Result of `pnpm vitest run tests/empty-shell.test.ts`:** 42 tests, 17 failed and 25 passed. All 17 failures are assertion failures. The failing tests cover:
+- `judgeCapture` rows (the 199-character page, `SHELL_MAX_BYTES - 1`, the loader shell, the empty string, the tiny farewell page and the real `vine.html` fixture, and a refresh with no target).
+- Fixtures D, E and G, and the spent-read-cap case.
+- Three properties (contiguous dead suffix, arbitrary kinds, and "a small silent page is a shell").
+
+The 25 that pass are the fixture sanity checks, the constants, the "alive" rows, the never-throws property, the "never shell" property and the static checks. The stub satisfies all of those.
+
+**Other checks:**
+- The five `tests/last-alive*.test.ts` files (70 tests) pass unchanged.
+- `pnpm typecheck` passes.
+
+**Changes:**
+- **`tests/empty-shell.test.ts`:** new. Each generated fixture is first checked with `parseHtml`, so a wrong fixture fails loudly.
+- **`lib/archive/last-alive.ts`:** only the stub was added: `SHELL_MAX_TEXT`, `SHELL_MAX_BYTES`, `CaptureKind` and a `judgeCapture` that returns `"alive"`. `chooseLastAlive` and `signals.ts` are untouched.
+- **`KIRO_USAGE.md`:** a new "Milestone 9: empty-shell-snapshot" section with the three headings and the part A line (17 of 42 failing).
+
+I did not run `pnpm test` in full or `pnpm secret-scan`. The Action and MCP bundles were not rebuilt, since only the stub changed under `lib/`.
+
+I also did not add the `empty-shell` transcript to `docs/kiro-runs/`, and the scorecard counts in both files were not updated. A docs test that compares those counts with the disk may fail until they are updated.
