@@ -7,6 +7,18 @@ import { fetchSnapshotHtml, findSnapshot, listCaptures, toWaybackTimestamp, type
 export const LAST_ALIVE_MAX_ROWS = 240;
 export const LAST_ALIVE_MAX_FETCHES = 12;
 
+/** A capture whose readable text is shorter than this says (almost) nothing. */
+export const SHELL_MAX_TEXT = 200;
+/** A loader is a few KB; a script-rendered app is hundreds of KB. At or above this length it is a real page. */
+export const SHELL_MAX_BYTES = 32768;
+
+export type CaptureKind = "epitaph" | "shell" | "alive";
+
+// Stub (part A, tests first): the judgement is not implemented yet.
+export function judgeCapture(_body: unknown): CaptureKind {
+  return "alive";
+}
+
 export type LastAlive =
   | { snapshot: Snapshot; beforeCite: boolean }
   | { none: "epitaphs" }

@@ -288,3 +288,14 @@ Not built in Kiro: milestones 1, 1b and 2 (the original scanner, the haunted UI,
 
 ### Still not built in Kiro
 - Milestones 1 and 2 (the original scanner, the haunted UI, sharing, sound), the demo video and the deploy.
+
+## Milestone 9: empty-shell-snapshot (30 Nov 2026)
+
+### What Kiro wrote
+- 30 Nov 2026: `empty-shell-snapshot` task 1, part A (failing tests first, at the owner's request): wrote `tests/empty-shell.test.ts` (Fixtures D, E, F and G, the R4 properties with fast-check, the static checks of R6.2, R7.2 and R7.3, and sanity checks that each generated body is what it claims through `parseHtml`) and the smallest stub in `lib/archive/last-alive.ts` (`SHELL_MAX_TEXT` 200, `SHELL_MAX_BYTES` 32768, `CaptureKind`, and a `judgeCapture` that returns "alive"); `chooseLastAlive` and `signals.ts` are untouched. Result: 42 tests, 17 failed (all assertion failures, none import or syntax errors) and 25 passed (fixture sanity, constants, the "alive" rows, the never-throws property and the static checks, which the stub satisfies); `tests/last-alive*.test.ts` (5 files, 70 tests) pass unchanged and `pnpm typecheck` passes. Task 1 is not ticked; the judgement is not implemented. Built in Kiro CLI by the gravedigger agent.
+
+### Reviewed and changed outside Kiro
+- None recorded yet. The owner replaces this line after reviewing the milestone.
+
+### Still not built in Kiro
+- Milestones 1 and 2 (the original scanner, the haunted UI, sharing, sound), the demo video and the deploy.
