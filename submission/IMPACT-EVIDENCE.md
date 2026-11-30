@@ -27,13 +27,17 @@ From `doyensec/awesome-electronjs-hacking`, a list of Electron security research
 
 The other three links in that pull request were moved to Internet Archive captures in the same way. One merged pull request is one fixed list; it does not show wide use.
 
+## Public post
+
+Demir posted about Lychgate on X (link recorded 30 Nov 2026), starting with the required #KiroweenHackathon26 hashtag: https://x.com/samaisback/status/2127350753228706158. It is a post, not a measure of use: it is not counted as an install or a user.
+
 ## What was not fixed
 
 Many dead entries have no replacement (a service that shut down, a deleted repository). They were left alone and the pull request text says so, in case the maintainers want to remove them. Links that only look dead to a checker (sites that block automated requests, such as Amazon) were not touched.
 
 ## Store listings
 
-No store listing is live yet. The Graveyard Lens was submitted to Firefox Add-ons (https://addons.mozilla.org/en-US/firefox/addon/lychgate-graveyard-lens/) and is waiting for Mozilla's review as of 30 Nov 2026; the public page was not yet available. Chrome Web Store and Edge Add-ons listings are prepared (`extension/store-listing.md`, `docs/PUBLISHING.md`, `/privacy`) but not submitted. There are no installs to report.
+No store listing is live yet. The Graveyard Lens was submitted to Firefox Add-ons (https://addons.mozilla.org/en-US/firefox/addon/lychgate-graveyard-lens/) and is waiting for Mozilla's review as of 30 Nov 2026: the public page still returns 404 and the add-on API answers 401, with the add-on not disabled by the developer or by Mozilla. Chrome Web Store and Edge Add-ons listings are prepared (`extension/store-listing.md`, `docs/PUBLISHING.md`, `/privacy`) but not submitted. There are no installs to report.
 
 ## What this does not show
 
