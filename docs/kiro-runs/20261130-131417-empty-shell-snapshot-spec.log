@@ -1,0 +1,36 @@
+I'll start by reading the brief, the epitaph spec format, and the code the brief names.
+[tool] Reading empty-shell-snapshot-brief.md:1, listing specs
+[tool] status: Completed
+[tool] Reading requirements.md:1, design.md:1, tasks.md:1, last-alive.ts:1, listing empty-shell-snapshot
+[tool] status: Completed
+[tool] Reading requirements.md:1, tasks.md:1, html.ts:1, last-alive.test.ts:1
+[tool] Reading design.md:1
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "id_/\|fetchSnapshotHtml\|readBody" tests/last-alive-analyze.test.ts | head -40; grep -n "export async function fetchSnapshotHtml" -A2...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -ln "id_" tests/*.test.ts | head -20; sed -n 150,185p tests/last-alive-analyze.test.ts; grep -n "ordinary\|longPage\|function page" tests...
+[tool] status: Completed
+[tool] Creating requirements.md
+[tool] status: Completed
+[tool] Creating design.md
+[tool] Creating tasks.md
+[tool] status: Completed
+[tool] status: Completed
+I wrote the three spec files in `.kiro/specs/empty-shell-snapshot/`. I did not write any product code, edit `.kiro/agents` or commit, and I didn't run any tests.
+
+- **`requirements.md`**: EARS requirements R1–R8, plus the measured-facts table, assumptions A1–A5 and the manual vine.co check. It also covers the exact boundaries for the dead-shell test (text 199 vs 200, length 32,767 vs 32,768) and the fixtures D–G, the fast-check properties and the static checks.
+- **`design.md`**: the reasoning for each of the four conditions, decisions D1–D12, the known limits and what stays unchanged. It also covers risks and a test plan.
+- **`tasks.md`**: three tasks, each test-first, with the requirement-to-task-to-test map.
+  - **Task 1:** write `tests/empty-shell.test.ts` first, then add `judgeCapture` and `SHELL_*` and change the chooser.
+  - **Task 2:** add `tests/empty-shell-analyze.test.ts`, which runs the vine-shaped archive and the lost-web preset captures through `analyzeTarget`.
+  - **Task 3:** write the README and `KIRO_USAGE.md` docs and run the final gate.
+
+Choices I made where the brief left room (all in `design.md`):
+- **Placement:** `SHELL_MAX_TEXT`, `SHELL_MAX_BYTES` and `judgeCapture` go in `lib/archive/last-alive.ts`, so `signals.ts` stays byte for byte unchanged.
+- **Return value:** `judgeCapture(body)` returns `"epitaph" | "shell" | "alive"` and checks the epitaph first. The chooser treats the first two as dead.
+- **Size measure:** the size test uses string length, not UTF-8 bytes.
+- **Wording kept:** `{ none: "epitaphs" }`, `onlyEpitaphs` and the card line that says "farewell notice" keep their names and wording, because existing tests assert them. The card line is slightly narrow when some copies are shells, and the design notes that.
+- **Not covered:** the MCP `find_snapshot` and `resurrect_page`, the mirror flow, and the drifted and budget-spent paths can still return a shell. That is recorded as out of scope.
+
+Existing tests that serve tiny archive bodies for `id_` requests (`engine`, `pin-github-scan`, `pin-archive-domain`, `mcp-tools`) could conflict with the new rule. Task 1 runs the full suite before any code. If one conflicts, the task stops and records it in `KIRO_USAGE.md`. It does not edit the test.
