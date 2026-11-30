@@ -114,6 +114,32 @@ describe("shared reports carry the epitaph (epitaph R7.5, R8.1)", () => {
   });
 });
 
+describe("shared reports carry onlyEpitaphs (last-alive-snapshot R5.2)", () => {
+  it("accepts true, accepts it omitted, refuses false and a string", () => {
+    const s = toShared(result({ cls: "ghost", snapshot: undefined, onlyEpitaphs: true }));
+    expect(s.onlyEpitaphs).toBe(true);
+    const parse = (extra: unknown) => ReportInputSchema.safeParse({ source: "x", results: [{ ...s, onlyEpitaphs: extra }] }).success;
+    expect(parse(true)).toBe(true);
+    expect(parse(undefined)).toBe(true);
+    expect(parse(false)).toBe(false);
+    expect(parse("true")).toBe(false);
+  });
+
+  it("a result without it is unchanged", () => {
+    const s = toShared(result());
+    expect(s.onlyEpitaphs).toBeUndefined();
+    expect(Object.keys(s)).toContain("url");
+    expect(ReportInputSchema.safeParse({ source: "x", results: [s] }).success).toBe(true);
+  });
+
+  it("still recomputes health on the server", () => {
+    const a = toShared(result({ cls: "ghost", snapshot: undefined, onlyEpitaphs: true }));
+    const b = toShared(result({ cls: "living" }));
+    const parsed = ReportInputSchema.parse({ source: "x", results: [a, b], health: 100 } as unknown);
+    expect(summarize(parsed.results).health).toBe(50);
+  });
+});
+
 describe("POST /api/report: shared limiter verdict (R3.9, R3.10)", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
