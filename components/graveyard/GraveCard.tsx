@@ -1,6 +1,7 @@
 "use client";
 
 import type { LinkResult } from "@/lib/scan/types";
+import { snapshotNote } from "@/lib/scan/note";
 import { canResurrectCopy, type MirrorState } from "@/lib/mirror/client";
 import { SpiritIcon } from "./icons";
 import { LastWords } from "./LastWords";
@@ -84,15 +85,33 @@ function Evidence({ r, open, onToggle }: Pick<Props, "r" | "open" | "onToggle">)
   );
 }
 
+/** The note with its date in bold, as the old label had it; a note without that date is shown whole. */
+function withDate(note: string, date: string | null) {
+  const i = date ? note.lastIndexOf(date) : -1;
+  if (!date || i < 0) return note;
+  return (
+    <>
+      {note.slice(0, i)}
+      <strong>{date}</strong>
+      {note.slice(i + date.length)}
+    </>
+  );
+}
+
 function Snapshot({ r, canPatch, chosen, onChoose, onSeance }: Pick<Props, "r" | "canPatch" | "chosen" | "onChoose" | "onSeance">) {
   const snap = r.snapshot;
-  if (!snap && !onSeance) return null;
+  const note = snapshotNote(r, fmtTs);
+  if (!snap && !onSeance && !note) return null;
   return (
     <div className="snap">
-      {snap && (
-        <span className="snap-label">
-          {snap.beforeCite ? "Closest copy before it was cited" : "Latest surviving copy"}: <strong>{fmtTs(snap.timestamp)}</strong>
-        </span>
+      {note ? (
+        <span className="snap-label">{withDate(note, snap ? fmtTs(snap.timestamp) : null)}</span>
+      ) : (
+        snap && (
+          <span className="snap-label">
+            {snap.beforeCite ? "Closest copy before it was cited" : "Latest surviving copy"}: <strong>{fmtTs(snap.timestamp)}</strong>
+          </span>
+        )
       )}
       {onSeance ? (
         <button type="button" className="btn btn-quiet btn-seance" onClick={onSeance}>

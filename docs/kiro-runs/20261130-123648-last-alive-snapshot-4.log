@@ -1,0 +1,47 @@
+I'll start by reading the spec files for this task.
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && cat lib/report/report.ts | head -120 && grep -n "snapshot\|Snapshot\|fmtTs\|import" packages/lychgate-mcp/src/tools.ts | head -80 && grep -n "...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 50,82p packages/lychgate-mcp/src/tools.ts; sed -n 195,225p packages/lychgate-mcp/src/tools.ts; ls tests | grep -i "last-alive"; sed -n ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 1,40p tests/report.test.ts; sed -n 270,320p tests/mcp-tools.test.ts; sed -n 1,30p tests/last-alive-analyze.test.ts
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 30,110p tests/last-alive-analyze.test.ts; grep -n "export" tests/helpers.ts; sed -n 1,30p tests/mcp-tools.test.ts
+[tool] status: Completed
+[tool] Creating note.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 85,100p components/graveyard/GraveCard.tsx; sed -n 25,62p components/graveyard/Seance.tsx; sed -n 88,125p tests/report.test.ts
+[tool] status: Completed
+[tool] status: Completed
+Now the tests, written before the report and MCP changes.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='tests/report.test.ts' s=open(p).read() marker='describe("POST /api/report: shared limiter verdict (R3.9, R3.10)"' add='''...
+[tool] status: Completed
+Tests fail as expected. Now the source changes.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='lib/report/report.ts' s=open(p).read() s=s.replace(''' snapshot: z.object({ timestamp: z.string().max(20), url: address, ...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/mcp-tools.test.ts 2>&1 | grep -B3 -A25 "FAIL" | head -60; grep -n "citeDate" packages/lychgate-mcp/src/tools.ts | head -20
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='tests/mcp-tools.test.ts' s=open(p).read() s=s.replace(''' const farewell = html("<p>Dear Vine Community, we have placed V...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/mcp-tools.test.ts 2>&1 | grep -A22 "FAIL" | head -40
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && python3 - <<'EOF' p='tests/mcp-tools.test.ts' s=open(p).read() s=s.replace(''' const b = await scanLinksTool({ markdown: `- ${URL_}`, citeDate...
+[tool] status: Completed
+Now the bundles, then the full gate.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm action:build 2>&1 | tail -3; pnpm mcp:build 2>&1 | tail -3; pnpm typecheck 2>&1 | tail -5; pnpm test 2>&1 | tail -25; pnpm secret-scan 2>...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "FAIL|AssertionError|Expected|Received|^[-+] [0-9]" | head -40; ls docs/kiro-runs/*.log | wc -l; ls tests | wc -l
+[tool] status: Completed
+The remaining failures are scorecard counts and the generated provenance table, which previous tasks also updated. I'll update the counts and regenerate the table.
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/fast-check in 59 test files/fast-check in 60 test files/; s/| 98 files in `docs\/kiro-runs\/`/| 99 files in `docs\/kiro-runs\/`/' RE...
+[tool] status: Completed
+Task 4 of `last-alive-snapshot` is done. `pnpm test` passes (3,121 tests in 108 files), `pnpm typecheck` passes, and `pnpm secret-scan` is clean.
+
+- **Report schema:** `ResultSchema` now accepts `onlyEpitaphs: true` or no field, and refuses `false` or a string. `toShared` copies it. The server still recomputes health.
+- **`snapshotNote`:** `lib/scan/note.ts` is new and React-free, and it is the only place the two sentences live. It builds them from the class, the cite date, the snapshot flags and the timestamp, and never reads page text. It returns `null` for a before-cite copy, a drifted link, a link with no cite date, and the other classes.
+- **MCP text:** `classify_url` and `scan_links` now put the note on its own line. `classify_url`'s JSON also gains `onlyEpitaphs` when it is true. The other tools are unchanged.
+- **Tests, written first:** `tests/last-alive-ui.test.ts` is new, with a table and a fast-check property. I extended `tests/report.test.ts` and `tests/mcp-tools.test.ts`. They failed before the code and pass now.
+- **Bundles:** I rebuilt the Action and MCP bundles.
+- **Bookkeeping:** the task is ticked in `tasks.md`. I added the dated line to `KIRO_USAGE.md` under Milestone 8. The scorecard counts in `README.md` and `KIRO_USAGE.md` are now 60 property-test files and 99 transcripts, and I regenerated `docs/KIRO_PROVENANCE.md`.
+
+I did not touch `.kiro/agents` and I made no commit.

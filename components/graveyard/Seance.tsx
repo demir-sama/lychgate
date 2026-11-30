@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Doc, LinkResult } from "@/lib/scan/types";
 import { reasonText, targetFor, type Choice, type Found, type Lookup } from "@/lib/patch/choice";
+import { snapshotNote } from "@/lib/scan/note";
 import { framedSnapshotUrl, patchPreview } from "@/lib/patch/preview";
 import { canResurrectCopy, type MirrorState } from "@/lib/mirror/client";
 import { SpiritIcon } from "./icons";
@@ -29,11 +30,12 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
 /** The archived copy, framed with no scripts, forms, popups or top navigation. Only allow-same-origin is granted. */
 function ThenPane({ r, snap }: { r: LinkResult; snap: Snap | undefined }) {
   const [loaded, setLoaded] = useState(false);
+  const note = snapshotNote(r, fmtTs);
   return (
     <section className="pane pane-then" aria-label={snap ? `Archived copy from ${fmtTs(snap.timestamp)}` : "No archived copy"}>
       <p className="pane-tag">
         <span className="dot" aria-hidden="true" /> Then{snap ? ` · ${fmtTs(snap.timestamp)}` : ""}
-        {snap && <em>{snap.beforeCite ? "closest copy before it was cited" : "latest surviving copy"}</em>}
+        {snap && <em>{note ?? (snap.beforeCite ? "closest copy before it was cited" : "latest surviving copy")}</em>}
       </p>
       {snap ? (
         <div className={`frame${loaded ? " is-loaded" : ""}`}>
@@ -52,7 +54,11 @@ function ThenPane({ r, snap }: { r: LinkResult; snap: Snap | undefined }) {
         </div>
       ) : (
         <div className="frame frame-empty">
-          <p>The Wayback Machine never captured this page, so there is nothing to bring back. Keep it, or look for a living replacement below.</p>
+          {r.onlyEpitaphs === true && note ? (
+            <p>{note} Keep it, or look for a living replacement below.</p>
+          ) : (
+            <p>The Wayback Machine never captured this page, so there is nothing to bring back. Keep it, or look for a living replacement below.</p>
+          )}
         </div>
       )}
     </section>

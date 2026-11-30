@@ -1,0 +1,46 @@
+I'll start by reading the spec files for this task.
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Reading analyze.ts:1, types.ts:1, last-alive.ts:1, epitaph-analyze.test.ts:1, helpers.ts:1
+[tool] Running: pnpm test 2>&1 | tail -15
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: pnpm test 2>&1 | grep -E "FAIL|AssertionError|Error:" | head -30
+[tool] status: Completed
+[tool] Running: grep -n "export\|id_\|cdxCache\|htmlCache" lib/archive/wayback.ts | head -50; grep -n "scorecard\|97" README.md KIRO_USAGE.md | head; ls tests/fixtures | head -30
+[tool] status: Completed
+[tool] Reading wayback.ts:96-145
+[tool] status: Completed
+[tool] Running: grep -n "readFileSync\|import\b.*from\|toContain\|not.toMatch\|toMatch" tests/last-alive.test.ts | tail -25
+[tool] status: Completed
+[tool] Reading last-alive.test.ts:185-198
+[tool] status: Completed
+[tool] Creating last-alive-analyze.test.ts
+[tool] status: Completed
+[tool] Editing last-alive-analyze.test.ts
+[tool] Running: pnpm vitest run tests/last-alive-analyze.test.ts 2>&1 | grep -E "✓|✗|×|FAIL|Tests |passed|failed" | head -30
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: python3 - <<'EOF' p='lib/archive/last-alive.ts' s=open(p).read() s=s.replace('import { toWaybackTimestamp, type Snapshot } from "./wayback";','import { fetchSnapshotHtml, findSnapshot, lis...
+[tool] status: Completed
+[tool] Running: pnpm action:build 2>&1 | tail -2; pnpm mcp:build 2>&1 | tail -2; pnpm typecheck 2>&1 | tail -5; pnpm test 2>&1 | grep -E "FAIL|Tests |AssertionError" | head -20; git status --short | head
+[tool] status: Completed
+[tool] Running: sed -i 's/| 97 files in `docs\/kiro-runs\/` |/| 98 files in `docs\/kiro-runs\/` |/' README.md KIRO_USAGE.md sed -i 's/^- \[ \] 3\. Wire it into the scan\./- [x] 3. Wire it into the scan./'...
+[tool] status: Completed
+Task 3 of `last-alive-snapshot` is done. `pnpm test` passes (3,109 tests), and `pnpm typecheck` and `pnpm secret-scan` are clean.
+
+**Baseline.** Before any code, the suite already had 5 failures. All were the transcript count in the scorecards (97 in the files, 98 on disk, because this run's own transcript is the 98th). I set the count to 98 in `README.md` and `KIRO_USAGE.md`, as earlier tasks did.
+
+**Test first.** I wrote `tests/last-alive-analyze.test.ts` first, with a fake Wayback and the Vine fixture. 12 of its 16 tests failed before the code and all 16 pass now. It covers every case the task listed. The "no more than two `chooseLastAlive` calls" requirement is checked indirectly, by bounding body reads and requiring one read per timestamp.
+
+**Code changes.**
+- `lib/archive/last-alive.ts` now has `findLastAlive(url, citeDate, deps, readBody?)`. It makes today's `findSnapshot` call and reads that one capture first. It lists monthly captures only when that capture is missing or is a farewell page. It never throws.
+- `lib/scan/types.ts` adds `onlyEpitaphs?: true` to `LinkResult`.
+- `lib/scan/analyze.ts`:
+  - `ScanContext` has `lastAliveBudget = 40`.
+  - Tombstone, ghost and zombie use `findLastAlive` inside `ctx.wayback.run`.
+  - Drifted links, a spent budget and a snapshot already set by the drift step keep today's calls.
+
+No existing assertion failed because of an extra archive request, so R9.4 was not triggered. I rebuilt the Action and MCP bundles, and `action/dist/index.js` changed.
+
+**Bookkeeping.** Task 3 is ticked in `tasks.md`. `KIRO_USAGE.md` has the dated line in the Milestone 8 section, saying it was built in Kiro CLI by the gravedigger agent via `scripts/kiro/run-task.sh last-alive-snapshot 3`. I did not commit or touch `.kiro/agents`.

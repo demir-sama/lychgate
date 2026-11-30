@@ -1,6 +1,6 @@
 # Kiro provenance
 
-Generated from transcripts up to 2026-11-29. Kiro: 67, ambiguous: 14, outside Kiro: 27.
+Generated from transcripts up to 2026-11-30. Kiro: 69, ambiguous: 14, outside Kiro: 27.
 
 The only evidence is the transcripts in docs/kiro-runs/*.log. Git author and commit messages are not used.
 
@@ -58,6 +58,7 @@ The only evidence is the transcripts in docs/kiro-runs/*.log. Git author and com
 | `extension/lib/popup-model.d.ts` | Kiro | 20261129-145137-extension-2.log |
 | `extension/lib/scan.d.ts` | Kiro | 20261129-145526-extension-3.log |
 | `extension/lib/urls.d.ts` | Kiro | 20261129-145137-extension-2.log |
+| `lib/archive/last-alive.ts` | Kiro | 20261130-122305-last-alive-snapshot-1a.log |
 | `lib/archive/wayback.ts` | Kiro | 20261129-154337-core-rebuild-4.log |
 | `lib/check/check.ts` | outside Kiro (no transcript names it) | - |
 | `lib/check/cors.ts` | Kiro | 20261129-144901-extension-1.log |
@@ -99,10 +100,11 @@ The only evidence is the transcripts in docs/kiro-runs/*.log. Git author and com
 | `lib/scan/analyze.ts` | Kiro | 20261129-154844-core-rebuild-5.log |
 | `lib/scan/engine.ts` | outside Kiro (no transcript names it) | - |
 | `lib/scan/input.ts` | Kiro | 20261129-152720-core-rebuild-1.log |
+| `lib/scan/note.ts` | Kiro | 20261130-123648-last-alive-snapshot-4.log |
 | `lib/scan/sources.ts` | Kiro | 20261129-154844-core-rebuild-5.log |
 | `lib/scan/types.ts` | Kiro | 20261129-152720-core-rebuild-1.log |
 | `lib/scan/validate.ts` | Kiro | 20261129-130559-ship-polish-5.log |
-| `lib/scan/wayback.ts` | Kiro or outside Kiro (ambiguous base name) | 20261129-154337-core-rebuild-4.log |
+| `lib/scan/wayback.ts` | Kiro or outside Kiro (ambiguous base name) | 20261129-154337-core-rebuild-4.log to 20261130-122622-last-alive-snapshot-2.log |
 | `lib/site-image.tsx` | Kiro | 20261129-130044-ship-polish-2.log |
 | `lib/site.ts` | Kiro | 20261129-130044-ship-polish-2.log |
 | `lib/sound/sound.ts` | outside Kiro (no transcript names it) | - |

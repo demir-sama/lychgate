@@ -23,6 +23,8 @@ const ResultSchema = z.object({
   citeSource: z.enum(["git", "user", "none"]).optional(),
   occurrences: z.array(z.object({ doc: z.string().max(300), line: z.number().int() })).max(20),
   snapshot: z.object({ timestamp: z.string().max(20), url: address, beforeCite: z.boolean() }).optional(),
+  /** Every archived copy is a farewell notice, so none is offered. Only ever true. */
+  onlyEpitaphs: z.literal(true).optional(),
   drift: z.number().min(0).max(1).optional(),
   rdapRegistered: z.string().max(40).optional(),
   /** The sentence a ghost page used to announce its end. Untrusted page text: render as text only. */
@@ -62,6 +64,7 @@ export function toShared(r: LinkResult): SharedResult {
     citeSource: r.citeSource,
     occurrences: r.occurrences.slice(0, 20).map((o) => ({ doc: o.doc.slice(0, 300), line: o.line })),
     snapshot: r.snapshot,
+    onlyEpitaphs: r.onlyEpitaphs === true ? true : undefined,
     drift: r.drift,
     rdapRegistered: r.rdapRegistered,
     epitaph: r.cls === "ghost" ? r.epitaph?.slice(0, EPITAPH_MAX) : undefined,

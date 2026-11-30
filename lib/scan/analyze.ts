@@ -1,3 +1,4 @@
+import { findLastAlive } from "../archive/last-alive";
 import { fetchSnapshotHtml, findSnapshot, type Snapshot } from "../archive/wayback";
 import { classify, NEEDS_RESURRECTION, type Evidence } from "../classify/classify";
 import { cosineSimilarity, lengthRatio, parseHtml } from "../classify/html";
@@ -10,6 +11,7 @@ import { HostLimiter, Semaphore } from "../fetch/limiter";
 import { isArchiveUrl } from "../util/url";
 import type { LinkResult, Target } from "./types";
 
+const DEAD_CLASSES = new Set(["tombstone", "ghost", "zombie"]);
 type Deps = Pick<SafeFetchOptions, "transport" | "resolver">;
 type ProbePage = { status: number; title: string; text: string } | null;
 
@@ -20,6 +22,7 @@ export class ScanContext {
   readonly rdap = new Semaphore(3);
   readonly probes = new Map<string, Promise<ProbePage>>();
   driftBudget = 40;
+  lastAliveBudget = 40;
   probeBudget = 60;
   constructor(
     readonly deps: Deps = {},
@@ -170,12 +173,22 @@ export async function analyzeTarget(target: Target, ctx: ScanContext): Promise<L
 
   const verdict = classify(ev);
 
-  // A way back for anything dead, drifted or hijacked: the snapshot nearest before the cite date, else the latest.
+  // A way back for anything dead, drifted or hijacked. Dead links get the newest capture that is not a farewell notice;
+  // drifted links (and dead ones past the budget) get the capture nearest before the cite date, else the latest.
+  let onlyEpitaphs = false;
   if (NEEDS_RESURRECTION.has(verdict.cls) && !snapshot && !aborted()) {
-    snapshot = (await ctx.wayback.run(() => findSnapshot(target.url, citeDate, ctx.deps))).snapshot;
-    if (!snapshot && citeDate) {
-      snapshot = (await ctx.wayback.run(() => findSnapshot(target.url, null, ctx.deps))).snapshot;
-      beforeCite = false;
+    if (DEAD_CLASSES.has(verdict.cls) && ctx.lastAliveBudget > 0) {
+      ctx.lastAliveBudget--;
+      const alive = await ctx.wayback.run(() => findLastAlive(target.url, citeDate, ctx.deps));
+      snapshot = alive.snapshot;
+      beforeCite = alive.beforeCite;
+      onlyEpitaphs = alive.onlyEpitaphs;
+    } else {
+      snapshot = (await ctx.wayback.run(() => findSnapshot(target.url, citeDate, ctx.deps))).snapshot;
+      if (!snapshot && citeDate) {
+        snapshot = (await ctx.wayback.run(() => findSnapshot(target.url, null, ctx.deps))).snapshot;
+        beforeCite = false;
+      }
     }
   }
 
@@ -191,6 +204,7 @@ export async function analyzeTarget(target: Target, ctx: ScanContext): Promise<L
     citeDate: target.citeDate,
     citeSource: target.citeSource,
     occurrences: target.occurrences,
+    onlyEpitaphs: onlyEpitaphs && !snapshot ? true : undefined,
     snapshot: snapshot ? { timestamp: snapshot.timestamp, url: snapshot.url, beforeCite: beforeCite && !!citeDate } : undefined,
     drift: ev.drift?.similarity,
     epitaph: verdict.cls === "ghost" ? ev.epitaph : undefined,

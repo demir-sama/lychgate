@@ -1,0 +1,36 @@
+I'll start by reading the spec files for this task.
+[tool] Reading requirements.md:1, design.md:1, tasks.md:1
+[tool] Reading last-alive.ts:1, last-alive.test.ts:1
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: grep -n "export" lib/archive/wayback.ts | head -30; grep -n "export function parseHtml\|export function detectEpitaph" lib/classify/*.ts
+[tool] status: Completed
+[tool] Creating last-alive.ts
+[tool] status: Completed
+[tool] Running: pnpm vitest run tests/last-alive.test.ts 2>&1 | tail -30
+[tool] status: Completed
+[tool] Running: pnpm test 2>&1 | tail -15; pnpm typecheck 2>&1 | tail -8
+[tool] status: Completed
+[tool] Running: pnpm test 2>&1 | grep -E "FAIL|AssertionError|Expected|Received|expected" | head -30; git status --short | head
+[tool] status: Completed
+[tool] Running: pnpm provenance 2>&1 | tail -3; ls .kiro/specs | wc -l; ls docs/kiro-runs | grep -v '^rec$' | wc -l; grep -l "fast-check" tests/*.ts | wc -l; grep -n "Specs\*\*\|^| Specs\|property-test\|^...
+[tool] status: Completed
+[tool] Running: sed -i 's/`.kiro\/specs\/`: 14 here/`.kiro\/specs\/`: 15 here/; s/fast-check in 58 test files/fast-check in 59 test files/; s/| 93 files in `docs\/kiro-runs\/`/| 96 files in `docs\/kiro-ru...
+[tool] status: Completed
+[tool] Running: sed -i 's/^- \[ \] 1\. The chooser\./- [x] 1. The chooser./' .kiro/specs/last-alive-snapshot/tasks.md python3 - <<'EOF' p='KIRO_USAGE.md' s=open(p).read() marker="\n### Reviewed and change...
+[tool] status: Completed
+[tool] Running: grep -c "last-alive-snapshot. task 1 (R1.1 to R1.13" KIRO_USAGE.md; git diff KIRO_USAGE.md | head -30
+[tool] status: Completed
+Task 1 of `last-alive-snapshot` is done. `pnpm test` (3,086 tests) and `pnpm typecheck` pass. I did not run `pnpm secret-scan`, and I did not commit.
+
+- **Chooser:** I implemented `chooseLastAlive` in `lib/archive/last-alive.ts`. It does the following:
+  - It keeps only 200-status rows with 14-digit timestamps and drops duplicates.
+  - It uses the newest 240 rows.
+  - It searches before-cite rows alone when any exist.
+  - It reads the newest row first, then bisects.
+  - It counts an unreadable body as alive.
+  - It stops at the 12-read cap.
+  - It never throws.
+- **Tests:** The 22 tests from part A, including fixtures A, B and C, now all pass. I did not touch `EPITAPH_MAX_TEXT`, `EPITAPH_MAX_SENTENCE` or the phrase list.
+- **Counts:** `pnpm test` first failed 8 tests, all on counts and provenance. I ran `pnpm provenance` and updated the README and `KIRO_USAGE.md` scorecards to specs 15, property-test files 59 and transcripts 96. The first `pnpm test` run in this session had failed on those same counts, so the 3,086 pass comes from the rerun after these updates.
+- **Docs:** I ticked task 1 in `tasks.md`. I also appended the dated part B line to the Milestone 8 section of `KIRO_USAGE.md`, saying it was built in Kiro CLI by the gravedigger agent via `scripts/kiro/run-task.sh last-alive-snapshot 1`.

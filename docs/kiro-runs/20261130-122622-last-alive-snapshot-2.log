@@ -1,0 +1,35 @@
+I'll start by reading the spec files for this task.
+[tool] Reading tasks.md:1, requirements.md:1, design.md:1
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && grep -n "cdxQuery\|cdxCache\|^export\|LIMIT\|limit" lib/archive/wayback.ts | head -60; sed -n 1,60p tests/helpers.ts; sed -n 1,50p tests/archi...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -n 60,140p lib/archive/wayback.ts; grep -n "cdx\|CDX" tests/archive.test.ts | head -20
+[tool] status: Completed
+Test first.
+[tool] Creating last-alive-list.test.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/last-alive-list.test.ts 2>&1 | tail -20
+[tool] status: Completed
+[tool] status: Completed
+Fails as expected (6 of 7; the pin test passes). Now the implementation.
+[tool] Editing wayback.ts
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm vitest run tests/last-alive-list.test.ts tests/archive.test.ts tests/backoff.test.ts tests/pin-archive-domain.test.ts 2>&1 | tail -8; pnp...
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/^- \[ \] 2\. Listing captures\./- [x] 2. Listing captures./' .kiro/specs/last-alive-snapshot/tasks.md && grep -n "^- \[.\] 2\." .kir...
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && pnpm test 2>&1 | grep -E "FAIL|AssertionError|Error:" | head -20
+[tool] status: Completed
+[tool] Running: cd /workspace/hackathons/kiroween/lychgate && sed -i 's/| 96 files in `docs\/kiro-runs\/` |/| 97 files in `docs\/kiro-runs\/` |/' README.md KIRO_USAGE.md && pnpm provenance 2>&1 | tail -2;...
+[tool] status: Completed
+Task 2 is done. `pnpm test` (3,093 tests), `pnpm typecheck` and `pnpm secret-scan` all pass.
+
+- **Code:** I added `listCaptures(url, deps)` to `lib/archive/wayback.ts`. It makes one CDX query with `collapse=timestamp:6` and `limit=-240`, cached under `<url>|monthly`. It rejects on failure and never falls back to the Availability API. No other function in that file changed.
+- **Tests:** I wrote `tests/last-alive-list.test.ts` first, and it failed 6 of 7 before the code. The seventh test pins `findSnapshot` to `limit=-3` with no `collapse`, and it passed from the start. It covers the request parameters, row order, caching, no cache-key collision with `findSnapshot`, the `CDX HTTP 500` rejection with no Availability call, and an empty body.
+- **Existing suites:** `tests/archive.test.ts`, `tests/backoff.test.ts` and `tests/pin-archive-domain.test.ts` pass unchanged.
+- **Bundles:** I ran `pnpm action:build` and `pnpm mcp:build`. Neither bundle changed.
+- **Bookkeeping:**
+  - I ticked task 2 in `tasks.md`.
+  - I appended the dated line to the Milestone 8 section of `KIRO_USAGE.md`, saying it was built in Kiro CLI by the gravedigger agent via `scripts/kiro/run-task.sh last-alive-snapshot 2`.
+  - I raised the transcript count to 97 in both scorecards and regenerated `docs/KIRO_PROVENANCE.md` with `pnpm provenance`. Without that, seven docs tests failed because this run's transcript file raised the disk count.
+
+I did not touch `.kiro/agents` and made no commit.

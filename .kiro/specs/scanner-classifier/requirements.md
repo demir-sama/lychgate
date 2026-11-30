@@ -47,6 +47,7 @@ UI lives in `graveyard-ui`; patching in `resurrection-engine`.
 ## R6 Archive
 - R6.1 The system shall pick the latest 200 Wayback snapshot at or before the cite date, or, without a cite date, the latest 200 snapshot.
 - R6.2 IF no snapshot exists before the cite date for a dead link, THEN the system shall offer the latest surviving snapshot and label it as such.
+  - Note (30 Nov 2026): the `last-alive-snapshot` spec supersedes this fallback for tombstone, ghost and zombie. They are offered the newest capture that is not a farewell notice, or none when every capture is one. This requirement still applies to the other classes.
 - R6.3 The system shall use the CDX API, fall back to the Availability API on CDX failure, and cache results per URL and cite day.
 
 ## R7 Streaming

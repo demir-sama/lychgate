@@ -315,6 +315,68 @@ describe("mcp tools: epitaph quote (epitaph R7.6, R8.1)", () => {
   });
 });
 
+describe("mcp tools: snapshot note (last-alive-snapshot R8.1, R8.2)", () => {
+  const ON_LINE = "No snapshot from before this link was cited. Last version that was still alive: 2016-12-01.";
+  const NONE_LINE = "Every archived copy of this page is a farewell notice, so there is no way back to offer.";
+  const farewell = () => html("<p>Dear Vine Community, we have placed Vine in an archived state.</p>", "Vine");
+  const longPage = () => html(`<p>${lorem("old", 300)}</p>`, "Old");
+  const URL_ = "https://a.example/gone";
+  const archive = (rows: string[], epitaphs: string[]) => {
+    const cdxRoute = (u: URL) => {
+      const to = u.searchParams.get("to");
+      const kept = u.searchParams.has("collapse") ? rows : (to ? rows.filter((t) => t <= to) : rows).slice(-3);
+      return cdx(kept.map((t) => [t, "200", URL_]));
+    };
+    return {
+      "https://web.archive.org/cdx/search/cdx*": cdxRoute,
+      "https://web.archive.org/web/*": (u: URL) => {
+        const ts = /\/web\/(\d{14})id_\//.exec(u.pathname)?.[1] ?? "";
+        return epitaphs.includes(ts) ? farewell() : longPage();
+      },
+    };
+  };
+  const deps = (rows: string[], epitaphs: string[]) => ({
+    resolver: mockResolver(),
+    transport: mockTransport({ [URL_]: () => new Response("gone", { status: 404 }), ...archive(rows, epitaphs) }),
+  });
+
+  it("classify_url carries the after-cite sentence on one line", async () => {
+    const res = await classifyUrlTool({ url: URL_, citeDate: "2012-06-01" }, deps(["20161201000000", "20261129000000"], ["20261129000000"]));
+    expect(json(res).cls).toBe("tombstone");
+    expect(res.content[0].text.split("\n").filter((l) => l === ON_LINE)).toHaveLength(1);
+  });
+
+  it("classify_url carries the only-farewell sentence on one line", async () => {
+    const res = await classifyUrlTool({ url: URL_, citeDate: "2012-06-01" }, deps(["20261101000000", "20261129000000"], ["20261101000000", "20261129000000"]));
+    expect(res.content[0].text.split("\n").filter((l) => l === NONE_LINE)).toHaveLength(1);
+    expect(json(res).onlyEpitaphs).toBe(true);
+  });
+
+  it("scan_links carries both sentences on their own line, and nothing for other results", async () => {
+    const a = await scanLinksTool({ markdown: `- ${URL_}`, citeDate: "2012-06-01" }, deps(["20161201000000", "20261129000000"], ["20261129000000"]));
+    expect(a.content[0].text.split("\n").some((l) => l.trim() === ON_LINE)).toBe(true);
+    __clearArchiveCaches();
+    const b = await scanLinksTool({ markdown: `- ${URL_}`, citeDate: "2012-06-01" }, deps(["20261129000000"], ["20261129000000"]));
+    expect(b.content[0].text.split("\n").some((l) => l.trim() === NONE_LINE)).toBe(true);
+    const ok = await scanLinksTool({ markdown: "- https://a.example/ok" }, { resolver: mockResolver(), transport: mockTransport({ "https://a.example/ok": html("<p>hello world</p>", "Hello") }) });
+    expect(ok.content[0].text).not.toContain("farewell notice");
+    expect(ok.content[0].text).not.toContain("No snapshot from before");
+  });
+
+  it("a before-cite capture and no cite date add no sentence", async () => {
+    const before = await classifyUrlTool({ url: URL_, citeDate: "2012-06-01" }, deps(["20120520000000"], []));
+    expect(before.content[0].text).not.toContain("No snapshot from before");
+    const none = await classifyUrlTool({ url: URL_ }, deps(["20161201000000"], []));
+    expect(none.content[0].text).not.toContain("No snapshot from before");
+  });
+
+  it("find_snapshot is unchanged: it still returns the latest capture, farewell or not", async () => {
+    __clearArchiveCaches();
+    const res = await findSnapshotTool({ url: URL_ }, deps(["20161201000000", "20261129000000"], ["20261129000000"]));
+    expect(json(res).snapshot.timestamp).toBe("20261129000000");
+  });
+});
+
 describe("mcp tools: resurrect_page (R9.1 to R9.4)", () => {
   const TS = "20120601123456";
   const U = "https://a.example/post";
