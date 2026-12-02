@@ -1,6 +1,6 @@
 # Impact evidence
 
-What Lychgate has been used for outside its own repository, as of 30 Nov 2026 (about 02:00 WAT). Everything here is checkable from a public link. Nothing is claimed that is not listed.
+What Lychgate has been used for outside its own repository, as of 2 Dec 2026. Everything here is checkable from a public link. Nothing is claimed that is not listed.
 
 ## Dead-link fix pull requests on other people's repositories
 
@@ -10,9 +10,9 @@ On 29 Nov 2026 Lychgate (production API, first 300 links of each list) was run o
 | --- | --- | --- | --- |
 | cipher387/API-s-for-OSINT | 9 | [cipher387/API-s-for-OSINT #110](https://github.com/cipher387/API-s-for-OSINT/pull/110) | Open, not merged. Opened 29 Nov 2026 (22:25 WAT), awaiting maintainer review |
 | doyensec/awesome-electronjs-hacking | 5 | [doyensec/awesome-electronjs-hacking #18](https://github.com/doyensec/awesome-electronjs-hacking/pull/18) | **Merged** on 29 Nov 2026 (23:04 WAT) by the repository maintainer `ikkisoft`, as opened (5 lines changed). Opened 29 Nov 2026 (22:25 WAT) |
-| taishi-i/awesome-japanese-nlp-resources | 1 | [taishi-i/awesome-japanese-nlp-resources #40](https://github.com/taishi-i/awesome-japanese-nlp-resources/pull/40) | Open, not merged. Opened 29 Nov 2026 (22:25 WAT), awaiting maintainer review |
+| taishi-i/awesome-japanese-nlp-resources | 1 | [taishi-i/awesome-japanese-nlp-resources #40](https://github.com/taishi-i/awesome-japanese-nlp-resources/pull/40) | **Merged** on 30 Nov 2026 (14:02 WAT) by the repository maintainer `taishi-i`, as opened (1 line changed). Opened 29 Nov 2026 (22:25 WAT) |
 
-Each pull request changes only the broken URLs, lists every old link with its replacement and how it was checked, and mentions Lychgate once. They were opened from the `demir-sama` account. One of the three is merged; the other two are open, awaiting maintainer review. An open pull request is not a merged fix. The table is updated by hand when a maintainer answers, and the merge status above was read from the GitHub API on 30 Nov 2026.
+Each pull request changes only the broken URLs, lists every old link with its replacement and how it was checked, and mentions Lychgate once. They were opened from the `demir-sama` account. Two are merged and one is open, awaiting maintainer review. An open pull request is not a merged fix. The table is updated by hand when a maintainer answers, and the merge status above was read from the GitHub API on 2 Dec 2026.
 
 ## One real before and after (the merged pull request)
 
