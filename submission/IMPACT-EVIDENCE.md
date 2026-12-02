@@ -37,7 +37,7 @@ Many dead entries have no replacement (a service that shut down, a deleted repos
 
 ## Store listings
 
-No store listing is live yet. The Graveyard Lens was submitted to Firefox Add-ons (https://addons.mozilla.org/en-US/firefox/addon/lychgate-graveyard-lens/) and is waiting for Mozilla's review as of 30 Nov 2026: the public page still returns 404 and the add-on API answers 401, with the add-on not disabled by the developer or by Mozilla. Chrome Web Store and Edge Add-ons listings are prepared (`extension/store-listing.md`, `docs/PUBLISHING.md`, `/privacy`) but not submitted. There are no installs to report.
+The Graveyard Lens version 0.1.0 is public on Firefox Add-ons, approved by Mozilla on 2 Dec 2026: [Install on Firefox](https://addons.mozilla.org/en-US/firefox/addon/lychgate-graveyard-lens/). Checked the same day from the public add-on API (https://addons.mozilla.org/api/v5/addons/addon/lychgate-graveyard-lens/): file status public, reviewed 2026-12-02T21:45:21Z, 0 average daily users and 0 weekly downloads, so there is no install count to claim. Chrome Web Store and Edge Add-ons listings are prepared (`extension/store-listing.md`, `docs/PUBLISHING.md`, `/privacy`) but not submitted.
 
 ## What this does not show
 

@@ -18,7 +18,7 @@ pnpm pack-check
 
 After `pnpm action:build`, `git status` must show no change under `action/dist`. `pnpm pack-check` needs `pnpm mcp:build` first, because `packages/lychgate-mcp/dist` is not committed.
 
-The Graveyard Lens zip is not published anywhere. It is not tracked in git either: download the CI artifact `lychgate-lens` from the CI run of the commit you checked, or run `pnpm extension:build` (the icons come from `extension/icons-src.json`).
+The Graveyard Lens version 0.1.0 is public on Firefox Add-ons (approved by Mozilla on 2 Dec 2026): [Install on Firefox](https://addons.mozilla.org/en-US/firefox/addon/lychgate-graveyard-lens/). It is not on the Chrome Web Store or Edge Add-ons. The zip is not tracked in git: download the CI artifact `lychgate-lens` from the CI run of the commit you checked, or run `pnpm extension:build` (the icons come from `extension/icons-src.json`). That zip is the Chrome build and still loads unpacked.
 
 Then check the names by hand:
 
@@ -56,13 +56,13 @@ If `lychgate-mcp` is taken on publish day, use the scoped name `@demir-sama/lych
 
 ## Publish the Graveyard Lens
 
-Nothing has been submitted to any store. The Lens zip is built from the repository and is not on the Chrome Web Store, Edge Add-ons or Firefox AMO. Listing text, permission justifications and the data disclosure are in `extension/store-listing.md`; the privacy policy page is `/privacy` on the live site. Screenshots and promo tiles are image files you add yourself.
+Version 0.1.0 is public on Firefox Add-ons, approved by Mozilla on 2 Dec 2026: [Install on Firefox](https://addons.mozilla.org/en-US/firefox/addon/lychgate-graveyard-lens/). Nothing has been submitted to the Chrome Web Store or Edge Add-ons. The Chrome and Edge zip is built from the repository (`pnpm extension:build`). Listing text, permission justifications and the data disclosure are in `extension/store-listing.md`; the privacy policy page is `/privacy` on the live site. Screenshots and promo tiles are image files you add yourself.
 
 1. Run `pnpm extension:build` for the Chrome and Edge zip, and `pnpm extension:build:firefox` for the Firefox zip. Both write to `extension/dist/` (not tracked). Two builds of the same sources give identical bytes.
 2. Chrome Web Store. Owner step: register a developer account (one-time fee of $5, your decision), upload the Chrome zip, paste the text from `extension/store-listing.md`, add at least one 1280x800 screenshot, a 128x128 icon is already in the zip, and set the privacy policy URL to the `/privacy` page of the live site. Submit for review.
 3. Edge Add-ons (free). Owner step: upload the same Chrome zip. Edge runs Chromium extensions unchanged, so there is no second build.
-4. Firefox AMO (free). Owner step: upload the Firefox zip. Source code is not needed because nothing is minified or generated apart from the manifest. The minimum Firefox version (140.0) and the `data_collection_permissions` key are estimates; run `web-ext lint` on the Firefox zip before you submit and fix what it reports.
-5. Owner step: after each store accepts it, record the date in `KIRO_USAGE.md` under "Reviewed and changed outside Kiro".
+4. Firefox AMO (free). Version 0.1.0 was approved on 2 Dec 2026 and is the public listing linked above. Source code was not needed because nothing is minified or generated apart from the manifest. For a later upload, run `web-ext lint` on the Firefox zip before you submit and fix what it reports. The minimum Firefox version (140.0) and the `data_collection_permissions` key were estimates at the first upload.
+5. Owner step: after the Chrome Web Store or Edge Add-ons accepts a listing, record the date in `KIRO_USAGE.md` under "Reviewed and changed outside Kiro".
 
 Undo: each store lets you unpublish a listing from its dashboard; a version number cannot be uploaded twice, so raise `version` in `extension/manifest.json` for any new upload. Users who already installed it keep it until they remove it.
 
