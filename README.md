@@ -206,11 +206,11 @@ A browser request from another origin (a mismatched `Origin`, `Origin: null`, or
 
 ## Used on
 
-Lychgate was run over active public lists on 29 Nov 2026 and its findings were checked by hand before any change. Three pull requests were opened that day. One has been merged by the list's maintainer; two are open, awaiting maintainer review. They fix links with a clear living replacement or Wayback snapshot. Status was read on 30 Nov 2026; see [submission/IMPACT-EVIDENCE.md](submission/IMPACT-EVIDENCE.md).
+Lychgate was run over active public lists on 29 Nov 2026 and its findings were checked by hand before any change. Three pull requests were opened that day. Two are merged and one is open, awaiting maintainer review. They fix links with a clear living replacement or Wayback snapshot. Status was read on 2 Dec 2026; see [submission/IMPACT-EVIDENCE.md](submission/IMPACT-EVIDENCE.md).
 
 - [doyensec/awesome-electronjs-hacking](https://github.com/doyensec/awesome-electronjs-hacking/pull/18): 5 article links, **merged** 29 Nov 2026
 - [cipher387/API-s-for-OSINT](https://github.com/cipher387/API-s-for-OSINT/pull/110): 9 documentation links, open
-- [taishi-i/awesome-japanese-nlp-resources](https://github.com/taishi-i/awesome-japanese-nlp-resources/pull/40): 1 moved link, open
+- [taishi-i/awesome-japanese-nlp-resources](https://github.com/taishi-i/awesome-japanese-nlp-resources/pull/40): 1 moved link, **merged** 30 Nov 2026
 
 Public post about Lychgate on X (30 Nov 2026): https://x.com/samaisback/status/2127350753228706158
 
