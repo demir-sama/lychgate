@@ -1,6 +1,6 @@
 # Lychgate Graveyard Lens: store listing
 
-Text for the Chrome Web Store, Edge Add-ons and Firefox AMO forms. Nothing has been submitted. The owner copies each section into the form by hand (see "Publish the Graveyard Lens" in `docs/PUBLISHING.md`). Written for Demir (demir-sama). Every claim below is checked against `extension/manifest.json`, `extension/popup.js`, `extension/content.js` and `extension/PRIVACY.md`; `tests/store-listing.test.ts` fails when the name, the summary or a permission row drifts from the manifest.
+Text for the Chrome Web Store, Edge Add-ons and Firefox AMO forms. Version 0.1.0 is public on Firefox Add-ons (approved by Mozilla on 2 Dec 2026): https://addons.mozilla.org/en-US/firefox/addon/lychgate-graveyard-lens/. Nothing has been submitted to the Chrome Web Store or Edge Add-ons. The owner copies each section into the form by hand (see "Publish the Graveyard Lens" in `docs/PUBLISHING.md`). Written for Demir (demir-sama). Every claim below is checked against `extension/manifest.json`, `extension/popup.js`, `extension/content.js` and `extension/PRIVACY.md`; `tests/store-listing.test.ts` fails when the name, the summary or a permission row drifts from the manifest.
 
 ## Name
 
@@ -63,7 +63,7 @@ https://github.com/demir-sama/lychgate/issues
 
 ## Edge and Firefox
 
-Edge Add-ons takes the same zip as the Chrome Web Store, because Edge runs Chromium extensions unchanged. Firefox AMO takes the Firefox zip from `pnpm extension:build:firefox` (task 3 of the store-prep spec). Both stores use the text above.
+Edge Add-ons takes the same zip as the Chrome Web Store, because Edge runs Chromium extensions unchanged. Edge Add-ons has no listing yet. Firefox AMO lists version 0.1.0, built with `pnpm extension:build:firefox`: https://addons.mozilla.org/en-US/firefox/addon/lychgate-graveyard-lens/. Both stores use the text above.
 
 ## Screenshot captions
 

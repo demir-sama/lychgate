@@ -70,7 +70,7 @@ Every Kiro CLI run was recorded as it happened. The recordings are in [docs/kiro
 - **Clear Website tab errors**, a metadata and preview image for links shared on social sites, and a phone-width fix for the séance dialog
 - **Judge notes:** a two-minute path through the product in [docs/TESTING.md](docs/TESTING.md)
 - **CI:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs typecheck, tests, the secret scan and a build on every pull request and push to `main`
-- **Graveyard Lens:** a Chrome (Manifest V3) extension that marks the dead links on any page you open, after one click, with how each one died and its Wayback snapshot. It sends only the link addresses, never the page address, title, text or cookies, to `POST /api/check`. The zip is in the repo (`extension/dist/`, build with `pnpm extension:build`) and is not on the Chrome Web Store; see [extension/README.md](extension/README.md)
+- **Graveyard Lens:** a Chrome (Manifest V3) extension that marks the dead links on any page you open, after one click, with how each one died and its Wayback snapshot. It sends only the link addresses, never the page address, title, text or cookies, to `POST /api/check`. [Install on Firefox](https://addons.mozilla.org/en-US/firefox/addon/lychgate-graveyard-lens/) (version 0.1.0, approved by Mozilla on 2 Dec 2026). It is not on the Chrome Web Store or Edge Add-ons yet; the Chrome zip is a build output (`pnpm extension:build`, or the CI artifact `lychgate-lens`) and still loads unpacked. See [extension/README.md](extension/README.md)
 - **Gravekeeper**, a Kiro Crew app that walks your watched repos weekly with Lychgate: [demir-sama/gravekeeper](https://github.com/demir-sama/gravekeeper)
 
 ## Resurrect a readable copy

@@ -2,7 +2,7 @@
 
 A Chrome (Manifest V3) extension. Click it on any web page and it marks the dead links on that page (Tombstone, Ghost, Zombie, Drifted), with how each one died and a Wayback snapshot when there is one.
 
-The Lens is not published to the Chrome Web Store. The zip is not tracked in git: it is a build output. Get it from the CI artifact `lychgate-lens` (the "CI" workflow builds it after the tests) or build it yourself with the command below.
+[Install on Firefox](https://addons.mozilla.org/en-US/firefox/addon/lychgate-graveyard-lens/) (version 0.1.0, approved by Mozilla on 2 Dec 2026). The Lens is not published to the Chrome Web Store, and it is not on Edge Add-ons yet. The zip is not tracked in git: it is a build output. Get it from the CI artifact `lychgate-lens` (the "CI" workflow builds it after the tests) or build it yourself with the command below. That Chrome zip still loads unpacked.
 
 ## Build
 
