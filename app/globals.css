@@ -720,11 +720,13 @@ textarea:focus-visible {
   padding: 0;
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* Seven states: four across, then three that share the row. */
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 12px;
 }
 .beast {
   position: relative;
+  grid-column: span 3;
   padding: 18px 16px 16px;
   border-radius: 16px 16px 6px 6px;
   border: 1px solid var(--line);
@@ -1972,9 +1974,17 @@ summary:hover {
 }
 
 /* ---------- responsive ---------- */
+@media (min-width: 861px) {
+  .bestiary li:nth-child(n + 5) {
+    grid-column: span 4;
+  }
+}
 @media (max-width: 860px) {
   .bestiary ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .beast {
+    grid-column: auto;
   }
   .bestiary li:last-child {
     grid-column: 1 / -1;

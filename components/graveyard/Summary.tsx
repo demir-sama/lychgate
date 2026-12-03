@@ -1,11 +1,17 @@
 "use client";
 
-import type { LinkClass } from "@/lib/classify/classify";
+import { LINK_CLASSES, type LinkClass } from "@/lib/classify/classify";
 import { HealthGauge } from "./HealthGauge";
 import { SpiritIcon } from "./icons";
 import { ORDER, SPIRITS } from "./spirits";
 
+/** Classes the filter always offers, even at a count of zero. The idle list is LINK_CLASSES. */
 export const BESTIARY: LinkClass[] = ["living", "tombstone", "ghost", "drifted", "zombie"];
+
+function bestiaryBlurb(k: LinkClass): string {
+  if (k === "living") return "Alive. The lantern is lit.";
+  return SPIRITS[k].blurb;
+}
 
 /** The yard header: health gauge, source, "N of M checked" and the progress bar. */
 export function Summary({ health, settled, source, checked, total, dead }: { health: number; settled: boolean; source: string; checked: number; total: number; dead: number }) {
@@ -46,13 +52,13 @@ export function FilterChips({ counts, filter, total, onFilter }: { counts: Recor
 export function Bestiary() {
   return (
     <section className="bestiary" aria-labelledby="bestiary-h">
-      <h2 id="bestiary-h">Five ways a link dies</h2>
+      <h2 id="bestiary-h">Seven states a link can be in</h2>
       <ul>
-        {BESTIARY.map((k, i) => (
+        {LINK_CLASSES.map((k, i) => (
           <li key={k} className={`beast c-${k}`} style={{ ["--i" as string]: i }}>
             <SpiritIcon cls={k} size={34} />
             <h3>{SPIRITS[k].label}</h3>
-            <p>{SPIRITS[k].blurb}</p>
+            <p>{bestiaryBlurb(k)}</p>
           </li>
         ))}
       </ul>
